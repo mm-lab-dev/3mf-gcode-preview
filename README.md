@@ -30,7 +30,7 @@ Another model shows how the two path displays handle a dense, detailed region:
 
 *Filament view shows the approximate width of each deposited path.*
 
-The side panel shows heights and path dimensions for the selected layers; the footer shows details at the current playback position. Estimated and default dimensions are labeled.
+The side panel shows heights and path dimensions for the selected layers; the footer shows details at the current playback position. Footer details stay on one line to keep the playback controls in place. Click **Details** to read or copy the full text in a scrollable popover. Estimated and default dimensions are labeled.
 
 <img src="resources/readme/toolpaths-lines.png" width="240" alt="The same close-up displayed as colored center lines">
 

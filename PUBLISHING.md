@@ -1,14 +1,14 @@
-# 0.6.4 release checklist
+# 0.6.5 release checklist
 
 Source repository: https://github.com/mm-lab-dev/3mf-gcode-preview
 
 `npm run package` builds a VSIX for local review. Its `vscode:prepublish` hook builds the extension before packaging; it does not publish to the Marketplace.
 
-Version 0.6.4 was prepared on 2026-11-26. Local package: `test-results/3mf-gcode-preview-0.6.4.vsix` (22 files, 3,427,991 bytes). Package, lockfile and VSIX manifest versions match; bundled code and translations match the repository, and sample/test files are excluded. See [the verification record](TESTING.md) for test results. Marketplace publication is pending.
+Version 0.6.5 was prepared on 2026-12-02. Local package: `test-results/3mf-gcode-preview-0.6.5.vsix` (22 files, 3,428,943 bytes). Package, lockfile and VSIX manifest versions match; bundled code and translations match the repository, and sample/test files are excluded. README content matches after the packaging tool rewrites relative links to repository URLs. See [the verification record](TESTING.md) for test results. Marketplace publication is pending.
 
-VSIX SHA-256: `07585dd20b5f0a394238c7a08e5c79fcfa12a0af3aab742c926959d447ffb3aa`.
+VSIX SHA-256: `4a8f8b690202fbd06b03304320a871c2ab54a45c2a73d6e0619a7dbe0fa51811`.
 
-Release changes: direct surface-based panning at high zoom and Japanese translations for corrupt 3MF and invalid UTF-8 G-code errors.
+Release changes: keep footer details on one line to stabilize the preview and playback controls; add a compact information-icon Details button and a scrollable popover with full text, live playback updates and keyboard access. The proposed selected-layer panel redesign is deferred and is not included.
 
 Local installation: run **Extensions: Install from VSIX...** in VS Code and select the prepared file.
 

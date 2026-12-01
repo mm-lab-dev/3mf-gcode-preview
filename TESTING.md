@@ -1,5 +1,12 @@
 # Verification record
 
+## 0.6.5 — 2026-12-02
+
+- Package and lockfile versions are 0.6.5. Footer details now use a fixed-height single-line summary and a full-text popover. The selected-layer panel redesign is deferred.
+- Build, all 63 Node.js tests, the full Playwright UI suite (including all 15 local samples), and diff whitespace checks passed. The new details UI checks Japanese/English at widths of 1200, 600 and 420 CSS pixels; fixed footer/playback positions when loading long details; stable layout while opening the popover and playing paths; full-text synchronization; long unbroken text wrapping with vertical scrolling; keyboard opening, Escape, close-button focus restoration and outside-click dismissal. Screenshots are under `test-results/details/`.
+- Built and inspected `test-results/3mf-gcode-preview-0.6.5.vsix`: 22 files, 3,428,943 bytes. Package, lockfile and manifest versions match. Bundled code, translations and package metadata match the repository; changelog matches, and README matches after expected repository-URL rewrites. Samples, tests and test artifacts are excluded. SHA-256 and package metadata: `test-results/0.6.5-package-check.json`; release checklist: [PUBLISHING.md](PUBLISHING.md).
+- Marketplace publication, source push and release tagging have not been performed. Native VS Code extension-host and Remote-SSH tests were not rerun for this release.
+
 ## 0.6.4 — 2026-11-26
 
 - Package and lockfile versions are 0.6.4. Includes the pan improvements documented below and Japanese translations for corrupt ZIP data and invalid UTF-8 G-code. Unknown diagnostic messages remain intact.

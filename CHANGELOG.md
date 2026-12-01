@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.5 — 2026-12-02
+
+- Keep playback details on a single line so long text does not resize the preview or move the playback controls.
+- Add an information-icon Details button that opens the full text above the controls, with scrolling, keyboard access, and live updates during playback.
+
 ## 0.6.4 — 2026-11-26
 
 - Make mouse panning follow the grabbed surface without inertia, including at high zoom.

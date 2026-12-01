@@ -75,6 +75,12 @@ function routineGcodeWarning(message) {
     || /^[GM]\d+(?:\.\d+)?: firmware behavior is not simulated; preview may differ from printer execution\.$/.test(message);
 }
 function status(text) { $('status').textContent=text; }
+function syncDetails() { $('details-content').textContent=$('details').textContent; }
+function closeDetails(restoreFocus=false) {
+  $('details-popover').hidden=true;
+  $('details-toggle').setAttribute('aria-expanded','false');
+  if(restoreFocus) $('details-toggle').focus();
+}
 function closeStructure() { $('structure-popover').hidden=true; $('structure-toggle').setAttribute('aria-expanded','false'); }
 const parameterSource={projectSettings:'projectSettingsSource',settings:'settingsSource',sliceInfo:'sliceInfoSource',model:'modelSource'};
 function matchesNode(row,node) {
@@ -438,6 +444,7 @@ function update(changed, resetStep=false) {
     if(data.types[index]!==9) $('details').textContent+=` | ${dimension('beadWidth',data.widths[index],widthOrigin)} | ${dimension('beadHeight',data.heights[index],heightOrigin)}`;
     if(ironing&&current.ironingSpacing) $('details').textContent+=` | ${t('displayWidth')}: ${data.displayWidths[index].toFixed(3)} mm | ${t('ironingSpacing')}: ${current.ironingSpacing.toFixed(3)} mm`;
   } else $('details').textContent+=` | ${t('noCurrentPath')}`;
+  syncDetails();
   rememberRange(); requestRender();
 }
 function markerLayerHeight(layer,index) {
@@ -473,6 +480,7 @@ function showModel(bytes) {
   if(fitBox.isEmpty()) throw new Error(t('modelEmpty'));
   fit(); status(t('modelStatus')); warning([t('modelWarning')]);
   $('details').textContent=t('modelDetails');
+  syncDetails();
 }
 window.addEventListener('message',event=>{
   try {
@@ -520,6 +528,19 @@ $('zoom').addEventListener('keydown',event=>{
 $('zoom-in').addEventListener('click',()=>setZoom(zoomPercent()*1.25));
 $('zoom-out').addEventListener('click',()=>setZoom(zoomPercent()/1.25));
 $('reload').addEventListener('click',()=>vscode.postMessage({type:'reload'}));
+$('details-toggle').addEventListener('click',()=>{
+  const opening=$('details-popover').hidden;
+  if(opening) syncDetails();
+  $('details-popover').hidden=!opening;
+  $('details-toggle').setAttribute('aria-expanded',String(opening));
+});
+$('details-close').addEventListener('click',()=>closeDetails(true));
+document.addEventListener('pointerdown',event=>{
+  if(!$('details-popover').hidden&&!$('details-popover').contains(event.target)&&!$('details-toggle').contains(event.target)) closeDetails($('details-popover').contains(document.activeElement));
+});
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&!$('details-popover').hidden) { event.preventDefault(); closeDetails(true); }
+});
 $('structure-toggle').addEventListener('click',()=>{ const opening=$('structure-popover').hidden; $('structure-popover').hidden=!opening; $('structure-toggle').setAttribute('aria-expanded',String(opening)); if(opening) document.querySelector('.structure-select[aria-current=true]')?.focus(); });
 $('structure-close').addEventListener('click',()=>{ closeStructure(); $('structure-toggle').focus(); });
 $('parameters-filter').addEventListener('input',updateParameters);

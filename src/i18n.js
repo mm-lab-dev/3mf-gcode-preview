@@ -1,5 +1,6 @@
 const strings={
   ja:{
+    details:'詳細',detailsTitle:'経路の詳細情報',
     zoom:'拡大率',zoomPercent:'拡大率（%）',zoomControls:'拡大率の操作',zoomIn:'拡大',zoomOut:'縮小',zoomHelp:'全体表示直後を100%とする拡大率',
     displayWidth:'描画幅', ironingSpacing:'アイロン間隔', slicerEquivalent:'スライサー換算',
     pathZ:'経路Z', depositedZ:'押出し範囲Z', beadWidth:'線幅', beadHeight:'押出し厚', layerPitch:'層ピッチ', estimated:'推定', specified:'指定', defaultValue:'既定値', fromVolume:'押出し量から推定', fromPitch:'Z差から推定', selectedDimensions:'選択層全体（非表示経路を含む）', noCurrentPath:'経路未再生',
@@ -11,6 +12,7 @@ const strings={
     eventLimit:'操作マーカーは最初の200,000件のみ表示します。',nonXyArc:'XY平面以外の円弧を表示できませんでした（G18/G19）。',invalidArc:'G-codeの移動 {0} 付近の円弧を表示できませんでした。',missingLayerTags:'スライサーの層マーカーがありません。押出し高さから層を推定したため、スパイラル・非平面経路は正しく分類されない場合があります。',
   },
   en:{
+    details:'Details',detailsTitle:'Toolpath details',
     zoom:'Zoom',zoomPercent:'Zoom (%)',zoomControls:'Zoom controls',zoomIn:'Zoom in',zoomOut:'Zoom out',zoomHelp:'Zoom relative to the fitted view (100%)',
     displayWidth:'Display width', ironingSpacing:'Ironing spacing', slicerEquivalent:'slicer equivalent',
     pathZ:'Path Z', depositedZ:'Deposited Z bounds', beadWidth:'Width', beadHeight:'Bead height', layerPitch:'Layer pitch', estimated:'estimated', specified:'specified', defaultValue:'default', fromVolume:'estimated from extrusion', fromPitch:'estimated from Z spacing', selectedDimensions:'Selected layers (including hidden paths)', noCurrentPath:'No path played',
