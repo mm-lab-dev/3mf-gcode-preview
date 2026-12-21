@@ -15,3 +15,6 @@ sample/**
 PUBLISHING.md
 TESTING.md
 resources/large-icon.png
+.slicer-*/**
+slicer-prototype/**
+node-cache/**

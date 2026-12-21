@@ -1,5 +1,15 @@
 # Verification record
 
+## 0.7.0 — 2026-12-21
+
+- Node.js suite: 81 tests passed, including source geometry preservation in comparison, marker mapping, strict equality and rounding, duplicate paths, worker plate selection, Explorer command validation, and rereading current input bytes on manual Reload.
+- Japanese/English localization: comparison/manifest key parity, placeholder parity, Japanese regional locale selection, English fallback, owned comparison errors and prefixed diagnostics verified. Actual comparison UI tests passed in both languages: settings/results, source navigation, automatic comparison, marker suppression, independent Structure source selection and Reload. English fixture UI contains no Japanese text. File-provided content and unknown diagnostics remain unchanged. Screenshots: `test-results/compare-ui-ja.png` and `test-results/compare-ui-en.png`.
+- Full normal-viewer Playwright suite passed: all 15 local cross-slicer samples, layers/playback, marker occlusion (zero leaks in four views), dimensions, bead joins, zoom, surface panning, and Japanese/English details at 1200/600/420 px.
+- Local VS Code extension-host integration passed: normal/model-only previews, Explorer-style comparison, read-only virtual filesystem input, tab switching without input rereads, and no writes to inputs.
+- Formal VSIX: `test-results/3mf-gcode-preview-0.7.0.vsix`. Package/lockfile/manifest version consistency, final build asset and translation equality, changelog, and exclusion of samples, tests, caches and slicer experiments are checked by `scripts/check-package.js`. Verification output: `test-results/0.7.0-package-check.json`.
+- Marketplace publication, source push and release tagging have not been performed. Remote-SSH was not revalidated in this release.
+
+
 ## 0.6.5 — 2026-12-02
 
 - Package and lockfile versions are 0.6.5. Footer details now use a fixed-height single-line summary and a full-text popover. The selected-layer panel redesign is deferred.

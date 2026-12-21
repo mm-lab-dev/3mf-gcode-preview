@@ -5,11 +5,16 @@ const Module=require('node:module');
 test('extension stores one shared display preference and sends it to new previews',async()=>{
   let provider,stored,updates=0;
   const vscode={
+    EventEmitter:class { event=()=>{}; dispose(){} },
     env:{language:'en'},
     Uri:{joinPath:(root,name)=>({root,name})},
     window:{registerCustomEditorProvider:(_,value)=>{provider=value;return {dispose(){}};}},
     commands:{registerCommand:()=>({dispose(){}})},
-    workspace:{fs:{stat:async()=>{throw Error('No file needed for settings test');}}}
+    workspace:{
+      registerTextDocumentContentProvider:()=>({dispose(){}}),
+      onDidCloseTextDocument:()=>({dispose(){}}),
+      fs:{stat:async()=>{throw Error('No file needed for settings test');}}
+    }
   };
   const originalLoad=Module._load;
   Module._load=function(id,...args){return id==='vscode'?vscode:originalLoad.call(this,id,...args);};

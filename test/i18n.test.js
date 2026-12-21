@@ -28,7 +28,10 @@ test('standalone G-code and feature-limit errors are localized without hiding un
     ['File exceeds the 128 MiB input limit.','ファイルが128 MiBの入力上限を超えています。'],
     ['Binary G-code is not supported. Export a text .gcode file.','バイナリG-codeには対応していません。テキスト形式の .gcode ファイルを書き出してください。'],
     ['Too many distinct G-code feature names.','G-codeの線種名の種類数が上限を超えています。'],
-    ['Unexpected decoder error: example.gcode','Unexpected decoder error: example.gcode']
+    ['Unexpected decoder error: example.gcode','Unexpected decoder error: example.gcode'],
+    ['A: Non-XY arc omitted (G18/G19).','A: '+translator('ja')('nonXyArc')],
+    ['B: Invalid arc omitted near motion 12.','B: '+translator('ja')('invalidArc',12)],
+    ['A: Unexpected decoder error','A: Unexpected decoder error']
   ];
   for(const [original,japanese] of cases) {
     assert.equal(localizeDiagnostic(original,translator('ja'),'ja'),japanese);

@@ -5,3 +5,8 @@ dist/
 test-results/
 spool_case_body.gcode.3mf
 sample/
+
+# Local slicer research and dependency caches (not extension release sources)
+.slicer-*/
+slicer-prototype/
+node-cache/

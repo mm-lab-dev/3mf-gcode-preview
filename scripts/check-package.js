@@ -1,0 +1,28 @@
+// Verify a locally built VSIX against the reviewed release files.
+const fs=require('node:fs');
+const path=require('node:path');
+const assert=require('node:assert/strict');
+const {createHash}=require('node:crypto');
+const {unzipSync}=require('fflate');
+const root=path.resolve(__dirname,'..');
+const filename=process.argv[2];
+if(!filename) throw Error('Usage: node scripts/check-package.js <file.vsix>');
+const bytes=fs.readFileSync(filename),zip=unzipSync(bytes);
+const read=name=>Buffer.from(zip['extension/'+name]??[]);
+const local=name=>fs.readFileSync(path.join(root,name));
+const manifest=JSON.parse(local('package.json'));
+const lock=JSON.parse(local('package-lock.json'));
+assert.equal(manifest.version,lock.version);
+assert.equal(manifest.version,lock.packages[''].version);
+assert.deepEqual(JSON.parse(read('package.json')),manifest);
+const identity=Buffer.from(zip['extension.vsixmanifest']).toString().match(/<Identity\b[^>]*\bVersion="([^"]+)"/);
+assert.equal(identity?.[1],manifest.version);
+const assets=['extension.js','worker.js','compare-worker.js','webview.js','compare-webview.js','webview.css','compare.css'];
+for(const name of assets) assert.deepEqual(read('dist/'+name),local('dist/'+name),name+' matches the current build');
+for(const name of ['package.nls.json','package.nls.ja.json']) assert.deepEqual(read(name),local(name),name);
+assert.deepEqual(read('changelog.md'),local('CHANGELOG.md'));
+for(const entry of Object.keys(zip)) assert.doesNotMatch(entry,/(?:^|\/)(?:sample|test|test-results|src|scripts|node_modules|node-cache|slicer-prototype|\.git|\.vscode-test)(?:\/|$)|(?:^|\/)\.slicer-/i,'release excludes local sources and experiments: '+entry);
+const en=JSON.parse(read('package.nls.json')),ja=JSON.parse(read('package.nls.ja.json'));
+assert.deepEqual(Object.keys(en).sort(),Object.keys(ja).sort());
+for(const match of JSON.stringify(manifest).matchAll(/%([^%]+)%/g)) assert.ok(en[match[1]]&&ja[match[1]],match[1]);
+console.log(JSON.stringify({version:manifest.version,filename:path.basename(filename),bytes:bytes.length,entries:Object.keys(zip).length,sha256:createHash('sha256').update(bytes).digest('hex'),bundlesMatch:true,translationsMatch:true,excludedFilesAbsent:true},null,2));

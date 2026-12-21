@@ -5,8 +5,10 @@ const { Worker } = require('node:worker_threads');
 const { getHtml } = require('./html');
 const { MAX_FILE } = require('./archive');
 const { normalizeDisplaySettings } = require('./display-settings');
+const { registerComparison } = require('./compare-panel');
 const DISPLAY_SETTINGS_KEY = 'displaySettings.v1';
 function activate(context) {
+  registerComparison(context);
   let displaySettings = normalizeDisplaySettings(context.globalState.get(DISPLAY_SETTINGS_KEY));
   let settingsWrite = Promise.resolve();
   const previews = new Set();
@@ -67,7 +69,7 @@ function activate(context) {
       panel.onDidDispose(() => { disposed = true; previews.delete(post); generation++; receiver.dispose(); if (worker) void worker.terminate(); });
     }
   };
-  context.subscriptions.push(vscode.window.registerCustomEditorProvider('3mfGcodePreview.editor', provider, { supportsMultipleEditorsPerDocument: true }));
+  context.subscriptions.push(vscode.window.registerCustomEditorProvider('3mfGcodePreview.editor', provider, { supportsMultipleEditorsPerDocument: true, webviewOptions: { retainContextWhenHidden: true } }));
   context.subscriptions.push(vscode.commands.registerCommand('3mfGcodePreview.open', async uri => {
     if (!uri) { const selected = await vscode.window.showOpenDialog({ canSelectMany: false, filters: { '3MF / G-code': ['3mf', 'gcode'] } }); uri = selected?.[0]; }
     if (uri) await vscode.commands.executeCommand('vscode.openWith', uri, '3mfGcodePreview.editor');

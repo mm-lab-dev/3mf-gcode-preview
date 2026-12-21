@@ -1,5 +1,6 @@
 {
-  "extension.description": "3MFの3D形状とG-codeのスライス済み経路を確認する、読み取り専用ビューアーです。",
+  "extension.description": "3MFの3D形状とG-codeの経路を表示し、2ファイルを比較できる読み取り専用ビューアーです。",
   "customEditor.displayName": "3MF G-code Preview",
-  "command.open.title": "3MF G-code Preview: 3MFまたはG-codeを開く"
+  "command.open.title": "3MF G-code Preview: 3MFまたはG-codeを開く",
+  "command.compare.title": "3MF G-code Preview: 選択したファイルを比較"
 }

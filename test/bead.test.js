@@ -153,3 +153,39 @@ test('ironing lighting is per segment and leaves physical geometry unchanged',()
   assert.equal(shading.getX(0),0);
   mesh.geometry.dispose(); mesh.material.dispose();
 });
+
+test('comparison bead joins never connect separate input files',()=>{
+  const data=parseGcode('M83\nG0 Z.2\nG1 X10 E1\nG1 X20 E1');
+  data.sides=new Uint8Array(data.segmentCount);
+  data.sides[data.segmentCount-1]=1;
+  assert.equal(connected(data,data.segmentCount-2,data.segmentCount-1),false);
+  assert.equal(beadNeighbor(data,data.segmentCount-2,true),-1);
+});
+
+test('overlay beads retain the same source geometry on A and B after common paths are omitted',()=>{
+  const {parseComparison}=require('../src/compare');
+  const {comparisonPath}=require('../src/compare-view-data');
+  const a='G90\nM83\n;LAYER:0\nG1 Z.2\n;TYPE:Outer wall\nG1 X10 E1 F1200\nG1 Y10 E1\nG1 X0 E1\nG1 Y0 E1\n';
+  const attributes=['beadStart','beadEnd','beadStartTangent','beadEndTangent','beadStartSize','beadEndSize','beadMiter','beadIroning'];
+  const original=createBeadMesh(1),overlay=createBeadMesh(1),color={r:1,g:1,b:1};
+  try {
+    for(const b of [a.replace('X10 E1','X10 E2'),a.replace('X10 E1','X11 E1')]) {
+      const {paths,comparison}=parseComparison(a,b,0);
+      paths.forEach((p,side)=>p.classes=comparison.classes[side]);
+      const merged=comparisonPath(paths);
+      assert.ok(merged.segmentCount<paths[0].segmentCount+paths[1].segmentCount);
+      assert.ok([...merged.sides].includes(1));
+      for(let i=0;i<merged.segmentCount;i++) {
+        if(merged.types[i]===9) continue;
+        const side=merged.sides[i],source=merged.sourceSegments[i];
+        writeBead(original,0,source,paths[side],color);
+        writeBead(overlay,0,i,merged,color);
+        for(const name of attributes) {
+          const expected=original.geometry.getAttribute(name),actual=overlay.geometry.getAttribute(name);
+          for(let component=0;component<expected.itemSize;component++)
+            assert.equal(actual.getComponent(0,component),expected.getComponent(0,component),`${side?'B':'A'} source ${source}: ${name}[${component}]`);
+        }
+      }
+    }
+  } finally {for(const mesh of [original,overlay]) {mesh.geometry.dispose();mesh.material.dispose();}}
+});

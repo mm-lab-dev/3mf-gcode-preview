@@ -2,7 +2,7 @@
   "name": "3mf-gcode-preview",
   "displayName": "3MF G-code Preview",
   "description": "%extension.description%",
-  "version": "0.6.5",
+  "version": "0.7.0",
   "publisher": "mm-lab",
   "icon": "resources/icon.png",
   "license": "SEE LICENSE IN LICENSE",
@@ -61,8 +61,21 @@
       {
         "command": "3mfGcodePreview.open",
         "title": "%command.open.title%"
+      },
+      {
+        "command": "3mfGcodePreview.compare",
+        "title": "%command.compare.title%"
       }
-    ]
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "3mfGcodePreview.compare",
+          "when": "!explorerResourceIsFolder && resourceExtname =~ /\\.(3mf|gcode)$/i",
+          "group": "navigation@20"
+        }
+      ]
+    }
   },
   "scripts": {
     "build": "node scripts/build.js",
@@ -71,8 +84,10 @@
     "test": "node --test test/*.test.js",
     "test:ui": "npm run build && node test/ui.js && node test/marker-sample-ui.js && node test/dimensions-ui.js && node test/bead-joints-ui.js && node test/zoom-ui.js && node test/surface-pan-ui.js && node test/details-ui.js",
     "test:extension": "npm run build && node test/extension-host.js",
+    "test:compare": "npm run build && node test/compare-ui.js",
     "package": "vsce package --no-dependencies --allow-missing-repository",
-    "publish": "vsce publish"
+    "publish": "vsce publish",
+    "check:package": "node scripts/check-package.js"
   },
   "devDependencies": {
     "@vscode/test-electron": "^2.5.2",

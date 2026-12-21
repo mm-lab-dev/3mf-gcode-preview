@@ -92,7 +92,10 @@ vec3 objectNormal=normalize(right*normal.x/(lightingSize.x*miter)+up*normal.y/li
 }
 
 function pathConnected(data,first,second) {
+  if(data.sides&&data.sides[first]!==data.sides[second]) return false;
   if(first<0||second<0||first>=data.segmentCount||second>=data.segmentCount||data.types[first]===9||data.types[second]===9||data.tools[first]!==data.tools[second]) return false;
+  // Removing common overlay paths must not join unrelated source contours.
+  if(data.beadSources&&beadNeighbor(data.beadSources[data.sides[first]],data.sourceSegments[first],true)!==data.sourceSegments[second]) return false;
   const a=first*6+3, b=second*6, p=data.positions;
   const dx=p[a]-p[b], dy=p[a+1]-p[b+1], dz=p[a+2]-p[b+2];
   return dx*dx+dy*dy+dz*dz<1e-8;
@@ -146,6 +149,10 @@ function miterFactor(a,b) {
 }
 
 export function writeBead(mesh,instance,index,data,color) {
+  // Filtering is a visibility decision, not a change to deposited geometry.
+  // Preserve the full source path's bisectors and miters on both sides, even
+  // when a neighboring common segment is represented only by the other file.
+  if(data.beadSources) return writeBead(mesh,instance,data.sourceSegments[index],data.beadSources[data.sides[index]],color);
   const geometry=mesh.geometry, p=data.positions, offset=index*6;
   const cached=beadGeometry(data), previousIndex=cached.previous[index], nextIndex=cached.next[index];
   const previous=previousIndex>=0, next=nextIndex>=0;

@@ -22,6 +22,8 @@ Switch between filament-style paths and center lines. Color paths by type, speed
 
 Display choices are shared across files and restored when you reopen the preview. Layer selection and playback position stay with the current preview. The 3D grid uses 10 mm squares.
 
+Preview and comparison tabs keep their view in memory when you switch away. Returning to a tab preserves its state without automatically reloading the file.
+
 <img src="resources/readme/single-layer.png" width="480" alt="Layer 55 shown as center lines colored by speed">
 
 Another model shows how the two path displays handle a dense, detailed region:
@@ -57,6 +59,20 @@ For a toolpath preview, the 3MF must contain sliced G-code. In Bambu Studio, **E
 You can also open text `.gcode` files exported by OrcaSlicer, PrusaSlicer, and UltiMaker Cura. Available path types depend on the slicer; unrecognized types appear as **Other**. Tool colors distinguish tools and do not reproduce the actual filament colors. Binary `.bgcode` and UltiMaker `.ufp` packages are not supported.
 
 The interface follows the VS Code display language: Japanese for Japanese locales and English otherwise. Names stored in the 3MF stay as written in the file.
+
+## Compare two files
+
+Select two `.gcode` or sliced `.3mf` files in Explorer, right-click and choose **3MF G-code Preview: Compare selected files**. Select a plate for each file when needed. The Command Palette command also accepts two files through a file picker.
+
+Comparison runs automatically when the files load or you change a plate or coordinate rounding. **Reload** rereads both original files and updates the comparison while retaining available plate selections and rounding. Inside **Structure**, **Structure / settings source** switches the metadata shown between A and B; it does not change the compared paths.
+
+The comparison shows file-byte and selected-G-code hashes, executable command-text equality, settings differences, and an overlay: gray for common segments, red for A only, blue for B only, and orange for differing attributes or direction. Layers are synchronized by physical Z, not layer number. Click a path to open its read-only source, or use **Text diff** for the complete VS Code text comparison.
+
+Comparison uses the normal preview's toolbar, vertical layer-range controls, single-layer mode, filament/line rendering, feature/speed/tool coloring, zoom and playback. Action and current-position markers are hidden throughout comparison, including A/B views. Comparison controls add **Overlay / A / B**, difference coloring and category filters. **Results / settings differences** contains strict equality, hashes and settings changes. Overlay playback visits A then remaining B segments within each physical Z; it is display order, not printer execution order. A/B views preserve each input's original path order and slicer time estimates.
+
+**Conditions / direction** identifies matched endpoints with different speed, tool, width, height, feature, source-command E or direction. Turn it off to focus on path positions, or on to inspect printing conditions. Width and height differences can change bead geometry; small numerical differences are included. The category does not judge print quality. The comparison sidebar includes this explanation under **How to read differences**.
+
+Coordinate rounding affects only the overlay, never the strict equality results. Paths are matched by segment endpoints; partial overlaps and differently split paths are not merged. Attribute matching includes speed, tool, width, height, type, direction and source-command E value; it does not simulate firmware or establish semantic equivalence of modal commands. Inputs remain unchanged, and model-only 3MF files cannot be compared.
 
 ## What to expect
 

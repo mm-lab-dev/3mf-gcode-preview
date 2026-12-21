@@ -35,6 +35,17 @@ function translator(language) {
 }
 function localizeDiagnostic(message,t,locale='ja') {
   if(locale!=='ja') return message;
+  const source=message.match(/^([AB]:\s*)(.*)$/);
+  if(source) return source[1]+localizeDiagnostic(source[2],t,locale);
+  if(message==='Special tool selection commands are not simulated.') return '特殊なツール選択命令は再現していません。';
+  const unsupported=message.match(/^(G\d+(?:\.\d+)?): unsupported G command omitted\.$/);
+  if(unsupported) return `${unsupported[1]}: 未対応のG命令を省略しました。`;
+  const firmware=message.match(/^([GM]\d+(?:\.\d+)?): firmware behavior is not simulated; preview may differ from printer execution\.$/);
+  if(firmware) return `${firmware[1]}: ファームウェア固有の動作は再現していないため、プレビューが実際の動作と異なる場合があります。`;
+  const modelOnly=message.match(/^(.+): No sliced G-code\. Model-only 3MF cannot be compared\.$/);
+  if(modelOnly) return `${modelOnly[1]}: スライス済みG-codeがありません。モデルのみの3MFは比較できません。`;
+  const workerExit=message.match(/^Comparison worker exited: (.+)$/);
+  if(workerExit) return `比較処理が終了しました（終了コード: ${workerExit[1]}）。`;
   const fixed={
     'Event markers limited to the first 200,000 events.':'eventLimit',
     'Non-XY arc omitted (G18/G19).':'nonXyArc',
@@ -48,6 +59,9 @@ function localizeDiagnostic(message,t,locale='ja') {
     'The encoded data was not valid for encoding utf-8':'G-codeをUTF-8のテキストとして読み込めません。文字コードを確認してください。',
     'File exceeds the 128 MiB input limit.':'ファイルが128 MiBの入力上限を超えています。',
     'Binary G-code is not supported. Export a text .gcode file.':'バイナリG-codeには対応していません。テキスト形式の .gcode ファイルを書き出してください。',
+    'Binary G-code is not supported.':'バイナリG-codeには対応していません。',
+    'Invalid comparison.':'比較条件が不正です。',
+    'Invalid coordinate rounding.':'座標の丸め設定が不正です。',
     'Too many distinct G-code feature names.':'G-codeの線種名の種類数が上限を超えています。',
     '3MF exceeds the 128 MiB input limit.':'3MFが128 MiBの入力上限を超えています。',
     'This file is not a ZIP-based 3MF.':'ZIP形式の3MFではありません。',

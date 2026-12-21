@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.0 — 2026-12-21
+
+- Add two-file G-code and sliced 3MF comparison with highlighted path, settings and text differences.
+- Preserve the preview when switching tabs without reloading files.
+- Add Japanese and English labels and messages for comparison.
+
 ## 0.6.5 — 2026-12-02
 
 - Keep playback details on a single line so long text does not resize the preview or move the playback controls.

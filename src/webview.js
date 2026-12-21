@@ -11,6 +11,9 @@ import { selectionDimensions } from './dimensions';
 import { trackCameraMotion } from './camera-motion';
 import { createSurfacePicker, installSurfacePan } from './surface-pan';
 const vscode = acquireVsCodeApi();
+const comparisonMode=document.body.dataset.comparison==='true';
+let comparisonFilter=()=>true;
+const differenceColors=['#8c929a','#f06969','#58b9ff','#ffb347'].map(value=>new THREE.Color(value));
 const $ = id => document.getElementById(id);
 const locale=document.documentElement.lang==='ja'?'ja':'en', t=translator(locale), numberLocale=locale==='ja'?'ja-JP':'en-US';
 const featureKeys=['other','outerWall','innerWall','infill','solidInfill','topSurface','support','skirtBrim','bridge','travel','overhangWall','supportInterface','floatingShell','ironing','primeTower','gapInfill'];
@@ -70,6 +73,7 @@ function disposeObject(object) { scene.remove(object); object.traverse(child=>{ 
 function clear() { surfacePan?.cancel(); stop(); pathObjects.forEach(disposeObject); pathObjects=[]; eventObjects.forEach(disposeObject); eventObjects=[]; if(model) disposeObject(model); model=undefined; data=undefined; fitBox=undefined; zoomReferenceDistance=undefined; zoomReferenceFar=undefined; zoomEditing=false; syncZoom(); marker.visible=false; $('time-summary').hidden=true; ['upper','lower','upper-number','lower-number','step','play','single','color','render-mode'].forEach(id=>$(id).disabled=true); $('layer-label').textContent='—'; $('step-label').textContent='—'; $('event-legend').replaceChildren(); $('event-section').hidden=true; $('path-section').hidden=true; $('legend').replaceChildren(); document.querySelectorAll('.layer-track').forEach(track=>track.classList.remove('has-range')); requestRender(); }
 function warning(messages=[]) { $('warning').hidden=!messages.length; $('warning').textContent=messages.map(message=>localizeDiagnostic(message,t,locale)).join('\n'); }
 function routineGcodeWarning(message) {
+  message=message.replace(/^[AB]:\s*/,'');
   return message==='Special tool selection commands are not simulated.'
     || /^G\d+(?:\.\d+)?: unsupported G command omitted\.$/.test(message)
     || /^[GM]\d+(?:\.\d+)?: firmware behavior is not simulated; preview may differ from printer execution\.$/.test(message);
@@ -157,6 +161,7 @@ function resetStructure() {
 }
 function decode(value, Constructor=Uint8Array) { const raw=atob(value); const bytes=Uint8Array.from(raw,c=>c.charCodeAt(0)); return new Constructor(bytes.buffer); }
 function colorFor(index) {
+  if($('color').value==='difference') return differenceColors[data.classes[index]];
   if(data.types[index]===9) return paletteColors[9];
   if($('color').value==='tool') return toolColors[data.tools[index]%toolColors.length];
   if($('color').value==='speed') return speedColor.setHSL((1-Math.min(data.speeds[index]/300,1))*0.65,0.85,0.6);
@@ -164,11 +169,12 @@ function colorFor(index) {
 }
 function categoryFor(index) {
   if(data.types[index]===9) return 'travel';
+  if($('color').value==='difference') return String(data.classes[index]);
   if($('color').value==='tool') return String(data.tools[index]);
   if($('color').value==='speed') { let band=0; while(band+1<speedBands.length&&data.speeds[index]>=speedBands[band+1]) band++; return String(band); }
   return String(data.types[index]);
 }
-function categoryVisible(key) { return key==='travel' ? travelVisible : !hiddenCategories[$('color').value].has(key); }
+function categoryVisible(key) { return key==='travel' ? travelVisible : $('color').value==='difference'||!hiddenCategories[$('color').value].has(key); }
 function updateLegend() {
   for(const button of document.querySelectorAll('#legend button,#event-legend button')) {
     const visible=button.dataset.event ? eventVisible[button.dataset.event] : categoryVisible(button.dataset.category);
@@ -183,7 +189,7 @@ function recolor() {
   // Group geometry by legend item once per color mode, preserving motion order.
   pathObjects.forEach(disposeObject); pathObjects=[];
   const groups=new Map();
-  for(let index=0;index<data.segmentCount;index++) { const key=categoryFor(index); if(!groups.has(key)) groups.set(key,[]); groups.get(key).push(index); }
+  for(let index=0;index<data.segmentCount;index++) { if(!comparisonFilter(index,data)) continue; const key=categoryFor(index); if(!groups.has(key)) groups.set(key,[]); groups.get(key).push(index); }
   for(const [category,indices] of groups) {
     const bead=category!=='travel'&&$('render-mode').value==='bead'; let object;
     if(bead) {
@@ -206,8 +212,11 @@ function recolor() {
   const mode=$('color').value;
   // Groups contain all parsed paths, regardless of layer range or visibility.
   // Hiding a category must keep its button available so it can be restored.
-  const items=mode==='feature' ? data.features.flatMap((_,i)=>i!==9&&groups.has(String(i))?[[String(i),featureName(i),palette[i]]]:[]) : mode==='tool' ? [...new Set(data.tools)].sort((a,b)=>a-b).map(tool=>[String(tool),t('toolLabel',tool),toolPalette[tool%toolPalette.length]]) : speedBands.map((min,i)=>[String(i),`${i+1<speedBands.length?`${min}–<${speedBands[i+1]}`:'300+'} mm/s`,new THREE.Color().setHSL((1-Math.min((min+(speedBands[i+1]??min))/2/300,1))*0.65,0.85,0.6).getStyle()]).filter(([key])=>groups.has(key));
+  // Difference visibility belongs only to the comparison filters. The path
+  // legend retains travel and the normal feature/speed/tool categories.
+  const items=mode==='difference' ? [] : mode==='feature' ? data.features.flatMap((_,i)=>i!==9&&groups.has(String(i))?[[String(i),featureName(i),palette[i]]]:[]) : mode==='tool' ? [...new Set(data.tools)].sort((a,b)=>a-b).map(tool=>[String(tool),t('toolLabel',tool),toolPalette[tool%toolPalette.length]]) : speedBands.map((min,i)=>[String(i),`${i+1<speedBands.length?`${min}–<${speedBands[i+1]}`:'300+'} mm/s`,new THREE.Color().setHSL((1-Math.min((min+(speedBands[i+1]??min))/2/300,1))*0.65,0.85,0.6).getStyle()]).filter(([key])=>groups.has(key));
   if(mode==='tool'||groups.has('travel')) items.unshift(['travel',t('travel'),palette[9]]);
+  $('path-section').hidden=items.length===0;
   for(const [key,name,color] of items) {
     const row=document.createElement('button'), swatch=document.createElement('i'), indicator=document.createElement('span');
     row.type='button'; row.dataset.category=key; row.dataset.label=name; row.setAttribute('aria-label',name);
@@ -218,6 +227,7 @@ function recolor() {
     $('legend').append(row);
   }
   $('event-legend').replaceChildren();
+  if(comparisonMode) { $('event-section').hidden=true; updateLegend(); return; }
   const presentEvents=new Set(data.eventKinds);
   $('event-section').hidden=!(presentEvents.size||data.segmentCount);
   for(const [key,kind,name,color] of [...eventOptions,['currentPosition',null,t('currentPosition'),'#ffffff']]) {
@@ -232,6 +242,7 @@ function recolor() {
   updateLegend();
 }
 function createEventObjects() {
+  if(comparisonMode) return;
   const grouped=eventOptions.map(()=>[]);
   for(let i=0;i<data.eventCount;i++) grouped[data.eventKinds[i]]?.push(i);
   for(const [key,kind,,color] of eventOptions) {
@@ -291,7 +302,7 @@ function fit(top=false) {
 function rememberRange() { vscode.setState({ upper:Number($('upper').value), lower:Number($('lower').value), single:$('single').checked }); }
 function saveDisplaySettings() {
   displaySettings=normalizeDisplaySettings({
-    color:$('color').value,
+    color:$('color').value==='difference'?displaySettings.color:$('color').value,
     renderMode:$('render-mode').value,
     travel:travelVisible,
     eventVisible,
@@ -304,7 +315,7 @@ function applyDisplaySettings(value) {
   displaySettings=normalizeDisplaySettings(value);
   $('event-section').open=displaySettings.legendExpanded.markers;
   $('path-section').open=displaySettings.legendExpanded.paths;
-  $('color').value=displaySettings.color;
+  $('color').value=comparisonMode?'difference':displaySettings.color;
   $('render-mode').value=displaySettings.renderMode;
   travelVisible=displaySettings.travel;
   eventVisible={...displaySettings.eventVisible};
@@ -366,9 +377,9 @@ function update(changed, resetStep=false) {
             const start=Math.max(begin,runStarts[run]), stop=Math.min(finish,runStarts[run+1]??indices.length);
             const firstIndex=indices[start], lastIndex=indices[stop-1];
             const previous=beadNeighbor(data,firstIndex,false), next=beadNeighbor(data,lastIndex,true);
-            if(previous<low.start||previous>=end||!connected(data,previous,firstIndex)||!categoryVisible(categoryFor(previous)))
+            if(previous<low.start||previous>=end||!connected(data,previous,firstIndex)||!comparisonFilter(previous,data)||!categoryVisible(categoryFor(previous)))
               writeBeadCap(object,caps,caps.count++,start-begin,false,colorFor(firstIndex));
-            if(next<low.start||next>=end||!connected(data,lastIndex,next)||!categoryVisible(categoryFor(next)))
+            if(next<low.start||next>=end||!connected(data,lastIndex,next)||!comparisonFilter(next,data)||!categoryVisible(categoryFor(next)))
               writeBeadCap(object,caps,caps.count++,stop-1-begin,true,colorFor(lastIndex));
           }
         }
@@ -393,14 +404,15 @@ function update(changed, resetStep=false) {
       const offset=event*3;
       const eventLayer=data.layers[layer];
       const segment=Math.max(eventLayer.start,Math.min(data.eventIndices[event]-1,eventLayer.end-1));
-      const height=markerLayerHeight(layer,segment);
+      const height=data.eventPathHeights?.[event]??markerLayerHeight(layer,segment);
       const eventZ=data.eventPositions[offset+2];
       object.geometry.attributes.markerLayerBounds.setXY(drawn,eventZ-height,eventZ);
       if(kind==='wipe') {
-        // Wipe events are recorded immediately after each retained motion, so
-        // its actual start/end (including arc tessellation) are already packed.
-        const pathOffset=(data.eventIndices[event]-1)*6;
-        wipeStart.fromArray(data.positions,pathOffset); wipeEnd.fromArray(data.positions,pathOffset+3);
+        // Overlay events retain their own source motion even when its common
+        // path was omitted. Single-file events reference the preceding motion.
+        const positions=data.eventPathPositions??data.positions;
+        const pathOffset=data.eventPathPositions?event*6:(data.eventIndices[event]-1)*6;
+        wipeStart.fromArray(positions,pathOffset); wipeEnd.fromArray(positions,pathOffset+3);
         wipeDirection.subVectors(wipeEnd,wipeStart);
         const length=wipeDirection.length();
         wipeRotation.setFromUnitVectors(wipeUp,wipeDirection.divideScalar(length));
@@ -429,7 +441,7 @@ function update(changed, resetStep=false) {
   const markerZ=data.positions[index*6+5];
   for(let i=0;i<bounds.count;i++) bounds.setXY(i,markerZ-layerHeight,markerZ);
   bounds.needsUpdate=true;
-  marker.visible=eventVisible.currentPosition&&step>0&&categoryVisible(categoryFor(end-1));
+  marker.visible=!comparisonMode&&eventVisible.currentPosition&&step>0&&comparisonFilter(end-1,data)&&categoryVisible(categoryFor(end-1));
   if(step>0) marker.position.fromArray(data.positions,(end-1)*6+3);
   $('details').textContent=t('visibleSegments',formatNumber(visibleSegments),current.number,formatNumber(current.extrusion),formatNumber(current.travel),featureName(data.types[index]),(data.speeds[index]??0).toFixed(1),data.tools[index]??0,data.lines[index]??'—');
   const source=data.sourceFeatures?.[data.sourceTypes?.[index]];
@@ -453,9 +465,10 @@ function markerLayerHeight(layer,index) {
 function lowerBound(a,value) { let lo=0,hi=a.length; while(lo<hi) { const mid=(lo+hi)>>>1; if(a[mid]<value) lo=mid+1; else hi=mid; } return lo; }
 function upperBound(a,value) { let lo=0,hi=a.length; while(lo<hi) { const mid=(lo+hi)>>>1; if(a[mid]<=value) lo=mid+1; else hi=mid; } return lo; }
 function layerForSegment(index) { let lo=0,hi=data.layers.length; while(lo<hi) { const mid=(lo+hi)>>>1; if(data.layers[mid].end<=index) lo=mid+1; else hi=mid; } return data.layers[Math.min(lo,data.layers.length-1)]; }
-function showToolpath(message) {
+function showToolpath(message,decoded=false) {
+  const comparisonColor=$('color').value;
   const saved=vscode.getState(); clear(); data=message.data; selectedPlate=message.index; $('plate').value=String(selectedPlate);
-  for(const [key,Type] of Object.entries({positions:Float32Array,types:Uint8Array,sourceTypes:Uint32Array,speeds:Float32Array,tools:Uint16Array,lines:Uint32Array,widths:Float32Array,displayWidths:Float32Array,heights:Float32Array,dimensionSources:Uint8Array,eventPositions:Float32Array,eventKinds:Uint8Array,eventIndices:Uint32Array,eventLayers:Uint32Array})) data[key]=decode(data[key],Type);
+  if(!decoded) for(const [key,Type] of Object.entries({positions:Float32Array,types:Uint8Array,sourceTypes:Uint32Array,speeds:Float32Array,tools:Uint16Array,lines:Uint32Array,widths:Float32Array,displayWidths:Float32Array,heights:Float32Array,dimensionSources:Uint8Array,eventPositions:Float32Array,eventKinds:Uint8Array,eventIndices:Uint32Array,eventLayers:Uint32Array})) data[key]=decode(data[key],Type);
   $('time-summary').hidden=false; $('model-time').textContent=data.modelTime||'—'; $('total-time').textContent=data.totalTime||'—';
   fitBox=new THREE.Box3();
   for(let i=0;i<data.segmentCount;i++) if(data.types[i]!==9) {
@@ -468,7 +481,13 @@ function showToolpath(message) {
   for(const id of ['upper','lower','upper-number','lower-number']) { $(id).max=String(data.layers.length); $(id).disabled=false; }
   $('upper').value=String(Math.min(saved?.upper??data.layers.length,data.layers.length)); $('lower').value=String(Math.min(saved?.lower??1,data.layers.length));
   $('single').checked=saved?.single??false;
-  $('color').value=displaySettings.color; $('render-mode').value=displaySettings.renderMode;
+  if(message.range) {
+    const range=message.range, nearest=z=>data.layers.reduce((best,layer,i)=>Math.abs(layer.z-z)<Math.abs(data.layers[best].z-z)?i:best,0)+1;
+    $('upper').value=String(range.all?data.layers.length:nearest(range.upperZ));
+    $('lower').value=String(range.all?1:nearest(range.lowerZ));
+    $('single').checked=range.single;
+  }
+  $('color').value=comparisonMode?comparisonColor:displaySettings.color; $('render-mode').value=displaySettings.renderMode;
   travelVisible=displaySettings.travel; eventVisible={...displaySettings.eventVisible};
   for(const mode of ['feature','speed','tool']) hiddenCategories[mode]=new Set(displaySettings.hiddenCategories[mode]);
   ['step','play','single','color','render-mode'].forEach(id=>$(id).disabled=false); warning(data.warnings.filter(message=>!routineGcodeWarning(message))); createEventObjects(); recolor(); update('upper',true); fit();
@@ -591,5 +610,35 @@ try {
   requestRender();
   renderer.domElement.addEventListener('webglcontextlost',event=>{ event.preventDefault(); stop(); status(t('webglLost')); });
   window.addEventListener('unload',()=>{ stop(); cancelAnimationFrame(animation); observer.disconnect(); surfacePan.dispose(); surfacePicker.dispose(); controls.dispose(); markerOcclusion.dispose(); renderer.dispose(); });
-  vscode.postMessage({type:'ready'});
+  if(!comparisonMode) vscode.postMessage({type:'ready'});
 } catch(error) { status(t('webglStartError')); warning([t('webglRequired',error.message)]); }
+
+// Both entry points use the same controls, bead renderer and camera behavior.
+export const viewer={vscode,decode,load:showToolpath,structure:loadStructure,clear,
+  range() {
+    if(!data) return;
+    const upper=Number($('upper').value),lower=Number($('lower').value),single=$('single').checked;
+    return {upperZ:data.layers[upper-1].z,lowerZ:data.layers[lower-1].z,single,all:!single&&lower===1&&upper===data.layers.length};
+  },
+  filter(predicate,refresh=true) { comparisonFilter=predicate; visibilityVersion++; if(refresh) { recolor(); update(); } },
+  pick(event) {
+    if(!data||!renderer) return;
+    const rect=renderer.domElement.getBoundingClientRect(), ray=new THREE.Raycaster();
+    ray.params.Line.threshold=camera.position.distanceTo(controls.target)/Math.max(rect.height,1)*5;
+    ray.setFromCamera(new THREE.Vector2((event.clientX-rect.left)/rect.width*2-1,1-(event.clientY-rect.top)/rect.height*2),camera);
+    const hits=[];
+    for(const object of pathObjects) {
+      if(!object.visible) continue;
+      const {indices,bead,drawStart,drawEnd}=object.userData;
+      if(!bead) { for(const hit of ray.intersectObject(object,false)) hits.push({distance:hit.distance,index:indices[Math.floor(hit.index/2)]}); continue; }
+      const positions=new Float32Array((drawEnd-drawStart)*6);
+      for(let i=drawStart;i<drawEnd;i++) positions.set(data.positions.subarray(indices[i]*6,indices[i]*6+6),(i-drawStart)*6);
+      const geometry=new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(positions,3));
+      const proxy=new THREE.LineSegments(geometry);
+      for(const hit of ray.intersectObject(proxy,false)) hits.push({distance:hit.distance,index:indices[drawStart+Math.floor(hit.index/2)]});
+      geometry.dispose(); proxy.material.dispose();
+    }
+    hits.sort((a,b)=>a.distance-b.distance);
+    if(hits.length) {const index=hits[0].index;return {side:data.sides[index],line:data.lines[index],index,data};}
+  }
+};
