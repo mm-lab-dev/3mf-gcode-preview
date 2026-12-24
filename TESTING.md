@@ -1,5 +1,12 @@
 # Verification record
 
+## 0.7.1 — 2026-12-24
+
+- All 84 unit tests passed. New cases cover the separate 3MF and text input limits, skipped mesh entries, extraction budgets, entry count and localized diagnostics.
+- A 54,073,944-byte sliced 3MF with a 266,590,064-byte unused mesh and 13,102,029 bytes of G-code loaded in the preview and comparison workers. The browser preview rendered 405 layers and 726,408 segments without errors.
+- The complete preview UI suite passed with 15 local samples. Comparison passed in Japanese and English. VS Code 1.140.0 extension-host checks passed for read-only files, previews, comparison and tab retention.
+- Verified 26 entries in `test-results/3mf-gcode-preview-0.7.1.vsix`. The report is in `test-results/0.7.1-package-check.json`. Remote-SSH was not tested.
+
 ## 0.7.0 — 2026-12-21
 
 - Node.js suite: 81 tests passed, including source geometry preservation in comparison, marker mapping, strict equality and rounding, duplicate paths, worker plate selection, Explorer command validation, and rereading current input bytes on manual Reload.

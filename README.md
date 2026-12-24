@@ -80,7 +80,9 @@ The viewer draws a preview from the file's model and G-code. Filament-style path
 
 Ironing is shown schematically, and underlying fill may remain visible. The preview does not simulate how material spreads or deforms.
 
-Large or unsupported files may show an error. The extension does not send a job to a printer or start a print.
+The input limit is 256 MiB per 3MF archive and 128 MiB per standalone G-code file. Each preview or comparison reads up to 128 MiB per extracted entry and 256 MiB total per archive. Unused mesh files do not count toward the G-code preview limit.
+
+The extension does not send a job to a printer or start a print.
 
 ## Support
 

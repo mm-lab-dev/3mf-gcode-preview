@@ -1,13 +1,14 @@
 const { parentPort } = require('node:worker_threads');
-const { inspectArchive, MAX_FILE } = require('./archive');
+const { inspectArchive } = require('./archive');
+const { checkInputSize } = require('./size-limits');
 const { parseGcode } = require('./gcode');
 let archive;
 parentPort.on('message', message => {
   try {
     if (message.type === 'init') {
       archive = undefined;
-      const bytes = new Uint8Array(message.bytes);
-      if (bytes.length > MAX_FILE) throw new Error('File exceeds the 128 MiB input limit.');
+      const bytes = message.bytes instanceof Uint8Array ? message.bytes : new Uint8Array(message.bytes);
+      checkInputSize(bytes.length, message.filename);
       if (/\.gcode$/i.test(message.filename || '')) {
         if (bytes.includes(0)) throw new Error('Binary G-code is not supported. Export a text .gcode file.');
         archive = { plates: [{ name: message.filename, gcode: new TextDecoder('utf-8', { fatal: true }).decode(bytes) }], structure: {} };

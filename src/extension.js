@@ -3,7 +3,7 @@ const path = require('node:path');
 const { randomBytes } = require('node:crypto');
 const { Worker } = require('node:worker_threads');
 const { getHtml } = require('./html');
-const { MAX_FILE } = require('./archive');
+const { checkInputSize } = require('./size-limits');
 const { normalizeDisplaySettings } = require('./display-settings');
 const { registerComparison } = require('./compare-panel');
 const DISPLAY_SETTINGS_KEY = 'displaySettings.v1';
@@ -27,7 +27,7 @@ function activate(context) {
         try {
           post({ type: 'loading' });
           const stat = await vscode.workspace.fs.stat(document.uri);
-          if (stat.size > MAX_FILE) throw new Error('File exceeds the 128 MiB input limit.');
+          checkInputSize(stat.size, document.uri.path);
           const read = await vscode.workspace.fs.readFile(document.uri);
           if (disposed || current !== generation) return;
           bytes = read;
@@ -38,7 +38,8 @@ function activate(context) {
             if (message.type === 'archive') {
               post({ type: 'archive', plates: message.plates, structure: message.structure, filename: path.basename(document.uri.path) });
               if (message.plates.length) currentWorker.postMessage({ type: 'plate', index: 0, id: ++selectionId });
-              else post({ type: 'model', bytes: Buffer.from(bytes).toString('base64') });
+              else post({ type: 'model', bytes: Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString('base64') });
+              bytes = undefined;
             } else if (message.type === 'toolpath' && message.id === selectionId) {
               // VS Code messages are JSON: explicitly encode packed arrays.
               for (const key of ['positions','types','sourceTypes','speeds','tools','lines','widths','displayWidths','heights','dimensionSources','eventPositions','eventKinds','eventIndices','eventLayers']) {

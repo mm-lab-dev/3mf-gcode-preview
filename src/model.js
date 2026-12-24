@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { unzipSync, strFromU8 } from 'fflate';
+import { previewFilter } from './size-limits';
 // Core meshes/components plus Production Extension cross-file object references.
 // Materials are intentionally neutral; no external textures or URLs are loaded.
 const units={micron:0.001,millimeter:1,centimeter:10,inch:25.4,foot:304.8,meter:1000};
@@ -18,8 +19,7 @@ function applyTransform(object,value) {
   object.applyMatrix4(new THREE.Matrix4().set(t[0],t[3],t[6],t[9],t[1],t[4],t[7],t[10],t[2],t[5],t[8],t[11],0,0,0,1));
 }
 export function loadModel(bytes) {
-  let expanded=0;
-  const files=unzipSync(bytes,{filter:entry=>{ expanded+=entry.originalSize; if(entry.originalSize>128*1024*1024||expanded>256*1024*1024) throw Error('3MF expanded size exceeds preview limits.'); return /\.(model|rels)$/i.test(entry.name); }});
+  const files=unzipSync(bytes,{filter:previewFilter(name=>/\.(model|rels)$/i.test(name))});
   function xml(filename) {
     if(!files[filename]) throw Error(`Missing 3MF part: ${filename}`);
     const source=strFromU8(files[filename]); if(/<!DOCTYPE|<!ENTITY/i.test(source)) throw Error('XML entities are not supported.');

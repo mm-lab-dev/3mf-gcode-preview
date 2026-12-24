@@ -1,6 +1,7 @@
 const { parentPort } = require('node:worker_threads');
 const { createHash } = require('node:crypto');
-const { inspectArchive, MAX_FILE } = require('./archive');
+const { inspectArchive } = require('./archive');
+const { checkInputSize } = require('./size-limits');
 const { parseComparison } = require('./compare');
 let archives;
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -9,8 +10,8 @@ parentPort.on('message', message => {
     if (message.type === 'init') {
       archives = undefined;
       archives = message.files.map(file => {
-        const bytes = new Uint8Array(file.bytes);
-        if (bytes.length > MAX_FILE) throw Error('File exceeds the 128 MiB input limit.');
+        const bytes = file.bytes instanceof Uint8Array ? file.bytes : new Uint8Array(file.bytes);
+        checkInputSize(bytes.length, file.name);
         const archive = /\.gcode$/i.test(file.name)
           ? { plates: [{ name: file.name, gcode: new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes) }] }
           : inspectArchive(bytes);

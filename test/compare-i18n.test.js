@@ -30,6 +30,9 @@ test('comparison errors and raw parser notices have Japanese translations and pr
   const errors=[
     'Binary G-code is not supported.', 'Invalid comparison.', 'Invalid coordinate rounding.',
     'Unknown plate.', 'File exceeds the 128 MiB input limit.',
+    '3MF exceeds the 256 MiB input limit.',
+    '3MF expanded size exceeds the 128 MiB entry limit: Metadata/plate_1.gcode',
+    '3MF expanded size exceeds the 256 MiB total limit.',
     'sample.3mf: No sliced G-code. Model-only 3MF cannot be compared.',
     'Comparison worker exited: 1', 'Special tool selection commands are not simulated.',
     'G389: unsupported G command omitted.',

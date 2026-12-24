@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.1 — 2026-12-24
+
+- Fix preview and comparison failures caused by large, unused meshes in sliced 3MF files.
+- Raise the 3MF file size limit from 128 MiB to 256 MiB.
+
 ## 0.7.0 — 2026-12-21
 
 - Add two-file G-code and sliced 3MF comparison with highlighted path, settings and text differences.

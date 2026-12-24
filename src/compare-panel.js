@@ -2,7 +2,7 @@ const vscode = require('vscode');
 const path = require('node:path');
 const { randomBytes } = require('node:crypto');
 const { Worker } = require('node:worker_threads');
-const { MAX_FILE } = require('./archive');
+const { checkInputSize } = require('./size-limits');
 const { getCompareHtml } = require('./compare-html');
 const {comparisonTranslator}=require('./compare-i18n');
 const {localeFor,translator,localizeDiagnostic}=require('./i18n');
@@ -37,7 +37,7 @@ function registerComparison(context) {
     try {
       const readFiles = () => Promise.all(files.map(async file => {
         const stat = await vscode.workspace.fs.stat(file);
-        if (stat.size > MAX_FILE) throw Error('File exceeds the 128 MiB input limit.');
+        checkInputSize(stat.size, file.path);
         return { name: path.basename(file.path), bytes: await vscode.workspace.fs.readFile(file) };
       }));
       let contents = await readFiles();

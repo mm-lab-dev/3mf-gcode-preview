@@ -63,17 +63,16 @@ function localizeDiagnostic(message,t,locale='ja') {
     'Invalid comparison.':'比較条件が不正です。',
     'Invalid coordinate rounding.':'座標の丸め設定が不正です。',
     'Too many distinct G-code feature names.':'G-codeの線種名の種類数が上限を超えています。',
-    '3MF exceeds the 128 MiB input limit.':'3MFが128 MiBの入力上限を超えています。',
+    '3MF exceeds the 256 MiB input limit.':'3MFが256 MiBの入力上限を超えています。',
     'This file is not a ZIP-based 3MF.':'ZIP形式の3MFではありません。',
     'Too many entries in this 3MF.':'3MF内のファイル数が上限を超えています。',
-    '3MF expanded size exceeds the safety limit (128 MiB per entry / 256 MiB total).':'3MFの展開サイズが上限を超えています（1ファイル128 MiB、合計256 MiB）。',
+    '3MF expanded size exceeds the 256 MiB total limit.':'3MFから展開するデータの合計が256 MiBの上限を超えています。',
     'Arc exceeds preview complexity limit.':'円弧がプレビューの複雑度上限を超えています。',
     'No printable extrusion paths found in this plate.':'このプレートに表示できる押出し経路がありません。',
     'Unknown plate.':'プレートが見つかりません。',
     'Invalid 3MF part path.':'3MFの部品パスが不正です。',
     'Invalid coordinate in 3MF model.':'3MFモデルの座標が不正です。',
     'Invalid 3MF transform.':'3MFの変換行列が不正です。',
-    '3MF expanded size exceeds preview limits.':'3MFの展開サイズがプレビュー上限を超えています。',
     'XML entities are not supported.':'XMLエンティティには対応していません。',
     'No 3D model relationship in 3MF.':'3MF内に3Dモデルへの参照がありません。',
     'Unsupported 3MF unit.':'3MFの単位に対応していません。',
@@ -87,6 +86,8 @@ function localizeDiagnostic(message,t,locale='ja') {
     'No build items in 3MF.':'3MFに造形対象がありません。',
   };
   if(errors[message]) return errors[message];
+  const entry=message.match(/^3MF expanded size exceeds the (\d+) MiB entry limit: (.+)$/s);
+  if(entry) return `3MF内の「${entry[2]}」の展開サイズが${entry[1]} MiBの上限を超えています。`;
   const limit=message.match(/^Toolpath exceeds the ([\d,]+) segment preview limit\.$/);
   if(limit) return `経路が${limit[1]}セグメントのプレビュー上限を超えています。`;
   const missingPart=message.match(/^Missing 3MF part: (.+)$/);
