@@ -1,5 +1,19 @@
 # Verification record
 
+## 0.7.3 — 2026-12-25
+
+- All 88 unit tests passed, including rapid saves, hidden tabs, changes during reload, watcher disposal and embedded preset extraction.
+- The packaged webview displayed three filament slots and one embedded preset from `spool_case_body.gcode.3mf`. The settings table showed nozzle temperatures of 270, 250 and 245 °C for the three slots and 270 °C for the preset. Source tooltips and headings passed in Japanese, English and the English fallback for German.
+- Japanese and English comparison tests and the VS Code 1.140.0 extension-host suite passed. The webview and worker bundles match the build that passed the full preview UI suite with 15 local samples. Remote-SSH was not tested.
+- Verified 26 entries in `test-results/3mf-gcode-preview-0.7.3.vsix`. The report is in `test-results/0.7.3-package-check.json`.
+
+## 0.7.2 — 2026-12-24
+
+- All 87 unit tests passed, including rapid saves, hidden tabs, changes during reload and watcher disposal.
+- The preview UI suite passed with 15 local samples. Tests covered notice dismissal, manual reload and zoom retention. Japanese and English comparison tests verified the affected side and reload action.
+- VS Code 1.140.0 detected a local file update, deletion and recreation outside the workspace. The extension-host suite also confirmed that switching tabs does not reread files. Remote-SSH was not tested.
+- Verified 26 entries in `test-results/3mf-gcode-preview-0.7.2.vsix`. The report is in `test-results/0.7.2-package-check.json`.
+
 ## 0.7.1 — 2026-12-24
 
 - All 84 unit tests passed. New cases cover the separate 3MF and text input limits, skipped mesh entries, extraction budgets, entry count and localized diagnostics.

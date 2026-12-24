@@ -1,5 +1,9 @@
 const strings={
   ja:{
+    embeddedPresets:'同梱プリセット',
+    filamentSettingsSource:'フィラメント設定',presetSettingsSource:'プリセット設定',
+    fileChanged:'ファイルが更新されています。',fileDeleted:'ファイルが削除されました。',
+    sideChanged:'{0}のファイルが更新されています。',sideDeleted:'{0}のファイルが削除されました。',
     details:'詳細',detailsTitle:'経路の詳細情報',
     zoom:'拡大率',zoomPercent:'拡大率（%）',zoomControls:'拡大率の操作',zoomIn:'拡大',zoomOut:'縮小',zoomHelp:'全体表示直後を100%とする拡大率',
     displayWidth:'描画幅', ironingSpacing:'アイロン間隔', slicerEquivalent:'スライサー換算',
@@ -12,6 +16,10 @@ const strings={
     eventLimit:'操作マーカーは最初の200,000件のみ表示します。',nonXyArc:'XY平面以外の円弧を表示できませんでした（G18/G19）。',invalidArc:'G-codeの移動 {0} 付近の円弧を表示できませんでした。',missingLayerTags:'スライサーの層マーカーがありません。押出し高さから層を推定したため、スパイラル・非平面経路は正しく分類されない場合があります。',
   },
   en:{
+    embeddedPresets:'Embedded presets',
+    filamentSettingsSource:'Filament settings',presetSettingsSource:'Preset settings',
+    fileChanged:'The file has changed.',fileDeleted:'The file was deleted.',
+    sideChanged:'File {0} has changed.',sideDeleted:'File {0} was deleted.',
     details:'Details',detailsTitle:'Toolpath details',
     zoom:'Zoom',zoomPercent:'Zoom (%)',zoomControls:'Zoom controls',zoomIn:'Zoom in',zoomOut:'Zoom out',zoomHelp:'Zoom relative to the fitted view (100%)',
     displayWidth:'Display width', ironingSpacing:'Ironing spacing', slicerEquivalent:'slicer equivalent',

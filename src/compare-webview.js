@@ -99,7 +99,10 @@ window.addEventListener('message',event=>{
     });
     setBusy(false);compare();
   } else if(message.type==='result') {
-    try {showResult(message);}catch(error) {setBusy(false);viewer.clear();$('text-diff').disabled=true;$('status').textContent=localizeDiagnostic(error.message,diagnostic,locale);console.error(error);}
+    try {
+      showResult(message);
+      vscode.postMessage({type:'displayed',id:message.id});
+    }catch(error) {setBusy(false);viewer.clear();$('text-diff').disabled=true;$('status').textContent=localizeDiagnostic(error.message,diagnostic,locale);console.error(error);}
   } else if(message.type==='error') {setBusy(false);$('text-diff').disabled=true;result=undefined;}
 });
 $('reload').addEventListener('click',()=>{previousRange=viewer.range()??previousRange;},{capture:true});

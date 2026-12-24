@@ -8,14 +8,17 @@ test('manual comparison reload rereads both current files and reports read error
   let receive,disposePanel,reads=0,failRead=false,contents=new Uint8Array([1]);
   const uri=value=>({path:value,toString:()=>value});
   const vscode={
+    RelativePattern:class {},
     EventEmitter:class {event=()=>{};fire(){};dispose(){}},
     env:{language:'ja'},ViewColumn:{Active:1},Uri:{parse:uri,joinPath:()=>uri('/dist')},
     window:{showErrorMessage:message=>{throw Error(message);},createWebviewPanel:()=>({
+      onDidChangeViewState:()=>({dispose(){}}),
       webview:{cspSource:"'self'",asWebviewUri:value=>value.toString(),postMessage:message=>posts.push(message),onDidReceiveMessage:listener=>{receive=listener;return {dispose(){}};}},
       onDidDispose:listener=>{disposePanel=listener;}
     })},
     commands:{registerCommand:(name,handler)=>{handlers.set(name,handler);return {dispose(){}};}},
-    workspace:{textDocuments:[],registerTextDocumentContentProvider:()=>({dispose(){}}),onDidCloseTextDocument:()=>({dispose(){}}),fs:{
+    workspace:{createFileSystemWatcher:()=>({onDidChange(){},onDidDelete(){},onDidCreate(){},dispose(){}}),
+      textDocuments:[],registerTextDocumentContentProvider:()=>({dispose(){}}),onDidCloseTextDocument:()=>({dispose(){}}),fs:{
       stat:async()=>{if(failRead)throw Error('File unavailable');return {size:contents.length};},
       readFile:async()=>{reads++;return contents;}
     }}

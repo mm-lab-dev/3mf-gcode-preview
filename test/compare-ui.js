@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const { Worker } = require('node:worker_threads');
 const { once } = require('node:events');
 const { getCompareHtml } = require('../src/compare-html');
-const { strToU8 } = require('fflate');
+const { strToU8, zipSync } = require('fflate');
 const {PNG}=require('pngjs');
 function orangePixels(buffer) {const png=PNG.sync.read(buffer);let count=0;for(let i=0;i<png.data.length;i+=4) {const [r,g,b]=png.data.subarray(i,i+3);if(r>100&&g>60&&r>g*1.1&&g>b*1.5) count++;}return count;}
 
@@ -40,13 +40,21 @@ async function main(locale) {
       await deliver(visible);
     });
     const initialize=()=>worker.postMessage({ type: 'init', files: [
-          { name: 'left.gcode', bytes: strToU8(fixture) },
+          { name: 'left.gcode.3mf', bytes: zipSync({
+            'Metadata/plate_1.gcode':strToU8(fixture),
+            'Metadata/project_settings.config':strToU8(JSON.stringify({
+              filament_type:['PLA','PETG'],filament_settings_id:['White PLA','Blue PETG'],
+              filament_colour:['#FFFFFF','#0088FF'],nozzle_temperature:['210','245'],nozzle_diameter:['0.4','0.6']
+            })),
+            'Metadata/filament_settings_1.config':strToU8('{"name":"My preset","nozzle_temperature":["250"]}'),
+            'Metadata/process_settings_1.config':strToU8('{invalid')
+          }) },
           { name: 'right.gcode', bytes: strToU8(fixture.replace('name = one', 'name = two').replace('X10 E1', 'X10 E2').replace('Z0.4', 'Z0.6').replace('G1 Y10 E1',';WIPE_START\nG1 Y10 E1\n;WIPE_END')) }
         ] });
     await page.exposeFunction('hostMessage', async message => {
       messages.push(message);
       if (message.type === 'ready') {
-        await deliver({ type: 'files', names: ['left.gcode', 'right.gcode'], uris: ['/left.gcode', '/right.gcode'] });
+        await deliver({ type: 'files', names: ['left.gcode.3mf', 'right.gcode'], uris: ['/left.gcode.3mf', '/right.gcode'] });
         initialize();
       } else if(message.type==='reload') {
         await deliver({type:'loading'}); initialize();
@@ -66,7 +74,28 @@ async function main(locale) {
     assert.equal(await page.locator('#structure-popover #structure-side').count(),1);
     const comparisonsBeforeStructure=messages.filter(m=>m.type==='compare').length;
     await page.locator('#structure-toggle').click();
+    const sourceHeading=page.locator('#parameters-rows .parameter-source td').first();
+    assert.equal(await sourceHeading.innerText(),japanese?'プロジェクト設定':'Project settings');
+    assert.equal(await sourceHeading.getAttribute('title'),'Metadata/project_settings.config');
+    assert.deepEqual(await page.locator('.structure-group').allTextContents(),japanese?['フィラメント','同梱プリセット']:['Filament','Embedded presets']);
+    assert.equal(await page.locator('.structure-swatch').count(),2);
+    await page.locator('[data-key="filaments"]').click();
+    assert.ok(await page.locator('[data-key="filament:1"]').isHidden());
+    await page.locator('[data-key="filaments"]').click();
+    assert.equal(await page.locator('[data-key="filament:1"]').innerText(),'2 · Blue PETG');
+    await page.locator('[data-key="filament:1"]').click();
+    assert.equal(await sourceHeading.innerText(),japanese?'フィラメント設定':'Filament settings');
+    assert.equal(await sourceHeading.getAttribute('title'),'Metadata/project_settings.config');
+    assert.match(await page.locator('#parameters-rows').innerText(),/nozzle_temperature\s+245/);
+    assert.doesNotMatch(await page.locator('#parameters-rows').innerText(),/nozzle_diameter|210/);
+    assert.equal(await page.locator('[data-key^="preset:"]').count(),1);
+    await page.locator('[data-key="preset:0"]').click();
+    assert.equal(await sourceHeading.innerText(),japanese?'プリセット設定':'Preset settings');
+    assert.equal(await sourceHeading.getAttribute('title'),'Metadata/filament_settings_1.config');
+    await page.locator('#parameters-filter').fill('filament_settings_1.config');
+    assert.match(await page.locator('#parameters-rows').innerText(),/nozzle_temperature[\s\S]*250/);
     await page.locator('#structure-side').selectOption('1');
+    assert.equal(await page.locator('.structure-group').count(),0);
     assert.equal(messages.filter(m=>m.type==='compare').length,comparisonsBeforeStructure,'structure source does not recalculate or change compared paths');
     await page.locator('#structure-close').click();
     assert.equal(await page.locator('#warning').isVisible(),false,'routine notices stay hidden in the overlay');
@@ -129,11 +158,17 @@ async function main(locale) {
     }
     assert.ok(messages.some(message => message.type === 'source'), 'clicking highlighted geometry opens its source');
     const afterReload=new Promise(resolve=>{const listener=message=>{if(message.type==='result'){worker.off('message',listener);resolve();}};worker.on('message',listener);});
-    await page.locator('#reload').click();
+    await deliver({type:'fileStatus',statuses:[null,'changed']});
+    await page.locator('#file-notice').waitFor();
+    assert.match(await page.locator('#file-message').innerText(),japanese?/Bのファイルが更新/:/File B has changed/);
+    assert.ok(!messages.some(m=>m.type==='reload'));
+    await page.locator('#file-reload').click();
     await afterReload;
     await page.waitForFunction(()=>!document.getElementById('text-diff').disabled);
     assert.equal(await page.locator('#precision').inputValue(),'0.001');
     assert.ok(messages.some(m=>m.type==='reload'));
+    await deliver({type:'fileStatus',statuses:[null,null]});
+    await page.locator('#file-notice').waitFor({state:'hidden'});
     await deliver({...lastResult,paths:lastResult.paths.map((p,i)=>i===0?{...p,warnings:[...p.warnings,'Invalid arc omitted near motion 12.']}:p)});
     await page.waitForFunction(()=>!document.getElementById('warning').hidden);
     assert.match(await page.locator('#warning').innerText(),japanese?/A: .*円弧/:/A: Invalid arc omitted/,'real geometry warnings retain their side label and localization');

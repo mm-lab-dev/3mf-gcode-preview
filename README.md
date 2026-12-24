@@ -24,6 +24,8 @@ Display choices are shared across files and restored when you reopen the preview
 
 Preview and comparison tabs keep their view in memory when you switch away. Returning to a tab preserves its state without automatically reloading the file.
 
+An orange banner appears when a file changes or is deleted. In a comparison it identifies the affected side (A or B). Choose **Reload** to read the latest files while keeping your view and layer selection where possible. Close the banner with **×** to dismiss it until the next change.
+
 <img src="resources/readme/single-layer.png" width="480" alt="Layer 55 shown as center lines colored by speed">
 
 Another model shows how the two path displays handle a dense, detailed region:
@@ -41,6 +43,8 @@ The side panel shows heights and path dimensions for the selected layers; the fo
 ### Check what is in the file
 
 For 3MF files, open **Structure** to browse the project, plates, objects, and parts. Select an item to view its available settings, and use the search field to find a parameter or value. The information shown depends on what the file contains.
+
+Under **Filament**, select a slot by number and color to see its settings. **Embedded presets** lists process, printer, and filament presets stored in the 3MF.
 
 The viewer also shows available print-time estimates and optional action markers. Click the marker or toolpath heading to expand or collapse its list.
 

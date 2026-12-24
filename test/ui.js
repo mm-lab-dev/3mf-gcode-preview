@@ -74,6 +74,15 @@ async function main() {
     assert.equal(await page.title(),'3MF G-code Preview');
     await page.waitForFunction(()=>window.sent.some(m=>m.type==='ready'));
     const send=message=>page.evaluate(message=>window.dispatchEvent(new MessageEvent('message',{data:message})),message);
+    const bodyFile=path.resolve(__dirname,'../sample/spool_case_body.gcode.3mf');
+    if(fs.existsSync(bodyFile)) {
+      const archive=require('../src/archive').inspectArchive(fs.readFileSync(bodyFile));
+      await send({type:'archive',plates:archive.plates.map(p=>p.name),structure:archive.structure,filename:path.basename(bodyFile)});
+      await page.locator('#structure-toggle').click();
+      await page.screenshot({path:'test-results/filament-tree.png'});
+      console.log('Spool case structure:',await page.locator('.structure-swatch').count(),'filaments,',await page.locator('[data-key^="preset:"]').count(),'presets');
+      await page.locator('#structure-close').click();
+    }
     await send({type:'archive',plates:['Metadata/plate_1.gcode','Metadata/plate_2.gcode'],structure:{settings:modelSettings.replace('<metadata key="object_id" value="5"/>','<metadata key="object_id" value="5"/><metadata key="instance_id" value="A"/>'),projectSettings:JSON.stringify({layer_height:'0.2',filament_temperature:['220','225']}),sliceInfo:'<config><plate><metadata key="index" value="1"/><metadata key="nozzle_diameters" value="0.4"/></plate></config>'},filename:'in-memory.gcode.3mf'});
     await send({type:'toolpath',index:0,data:packed(sliced)});
     const routineGcode='M83\nT1000\nG389\nG28\nM622 J1\n; CHANGE_LAYER\n; Z_HEIGHT: 0.2\nG0 X0 Y0 Z0.2\nG1 X5 E0.2\nM623';

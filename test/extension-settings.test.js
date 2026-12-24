@@ -5,12 +5,14 @@ const Module=require('node:module');
 test('extension stores one shared display preference and sends it to new previews',async()=>{
   let provider,stored,updates=0;
   const vscode={
+    RelativePattern:class {},
     EventEmitter:class { event=()=>{}; dispose(){} },
     env:{language:'en'},
     Uri:{joinPath:(root,name)=>({root,name})},
     window:{registerCustomEditorProvider:(_,value)=>{provider=value;return {dispose(){}};}},
     commands:{registerCommand:()=>({dispose(){}})},
     workspace:{
+      createFileSystemWatcher:()=>({onDidChange(){},onDidDelete(){},onDidCreate(){},dispose(){}}),
       registerTextDocumentContentProvider:()=>({dispose(){}}),
       onDidCloseTextDocument:()=>({dispose(){}}),
       fs:{stat:async()=>{throw Error('No file needed for settings test');}}
@@ -29,6 +31,7 @@ test('extension stores one shared display preference and sends it to new preview
     const posted=[]; let receive,dispose;
     return {
       posted,
+      onDidChangeViewState:()=>({dispose(){}}),
       webview:{cspSource:"'self'",asWebviewUri:uri=>String(uri.name),postMessage:message=>posted.push(message),onDidReceiveMessage:listener=>{receive=listener;return {dispose(){}};}},
       onDidDispose:listener=>{dispose=listener;},
       receive:message=>receive(message),

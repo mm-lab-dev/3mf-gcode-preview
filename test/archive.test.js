@@ -4,6 +4,13 @@ const {zipSync,strToU8}=require('fflate');
 const {inspectArchive}=require('../src/archive');
 const {checkInputSize,previewFilter}=require('../src/size-limits');
 const {modelArchive,slicedArchive}=require('./fixtures');
+test('only numbered process, printer and filament presets enter the structure tree',()=>{
+  const names=['print_setting_1','process_settings_2','machine_settings_3','filament_settings_4'];
+  const files=Object.fromEntries([...names,'other_settings_1','filament_settings_backup'].map(name=>
+    ['Metadata/'+name+'.config',strToU8(JSON.stringify({name}))]));
+  const {structure}=inspectArchive(zipSync(files));
+  assert.deepEqual(structure.presets.map(p=>JSON.parse(p.content).name),names);
+});
 test('extract multiple plates and structure metadata without changing source bytes',()=>{ const bytes=slicedArchive(),before=bytes.slice(); const result=inspectArchive(bytes); assert.equal(result.plates.length,2); assert.equal(result.plates[0].name,'Metadata/plate_1.gcode'); assert.match(result.structure.settings,/body_text/); assert.equal(result.structure.model,null); assert.deepEqual(bytes,before); });
 test('shape-only 3MF is distinguishable from sliced 3MF and keeps its model tree source',()=>{ const result=inspectArchive(modelArchive()); assert.equal(result.plates.length,0); assert.match(result.structure.model,/<build>/); });
 test('project and slice settings are extracted for parameter display',()=>{

@@ -1,19 +1,56 @@
+import filamentFields from './filament-fields.json';
 const MAX_ROWS = 10000;
+
+// Snapshot of the slicer's per-slot vector fields. Array length alone would
+// also match printer settings when the nozzle and filament counts coincide.
+const slotFields = new Set(filamentFields);
+const slotKeys = ['filament_settings_id','filament_type','filament_colour','filament_ids','filament_self_index'];
+const displayValue = value => typeof value === 'string' ? value : JSON.stringify(value);
+function filamentNodes(project,t) {
+  const count = Math.max(...slotKeys.map(key=>Array.isArray(project[key])?project[key].length:0));
+  if (!count) return [];
+  const fields = Object.entries(project).filter(([key,value])=>
+    slotFields.has(key) && Array.isArray(value) && value.length===count);
+  const at = (key,i) => Array.isArray(project[key]) && typeof project[key][i]==='string' ? project[key][i] : '';
+  return Array.from({length:Math.min(count,MAX_ROWS)},(_,i)=>({
+    key:'filament:'+i, kind:'filament', children:[],
+    name:(i+1)+' · '+(at('filament_settings_id',i)||at('filament_type',i)||t('filamentLabel')),
+    color:at('filament_colour',i),
+    rows:()=>fields.map(([key,values])=>({file:'projectSettings',source:t('filamentSettingsSource'),key,value:displayValue(values[i])}))
+  }));
+}
+
+function presetNodes(entries,t) {
+  const nodes=[];
+  for (const {name,content} of entries??[]) {
+    let values;
+    try { values=JSON.parse(content.replace(/^\uFEFF/,'')); } catch { continue; }
+    if (!values || typeof values!=='object' || Array.isArray(values)) continue;
+    nodes.push({
+      key:'preset:'+nodes.length,kind:'preset',children:[],
+      name:typeof values.name==='string' && values.name.trim()?values.name:name.split('/').pop(),
+      rows:()=>Object.keys(values).slice(0,MAX_ROWS).map(key=>({file:name,source:t('presetSettingsSource'),key,value:displayValue(values[key])}))
+    });
+  }
+  return nodes;
+}
 
 function parseParameters(source, t) {
   const rows = [];
+  let filaments = [];
   const add = (file, target, key, value) => {
     if (key && rows.length < MAX_ROWS) rows.push({ file, target, key, value: String(value ?? '') });
   };
 
   if (source?.projectSettings) {
     try {
-      const project = JSON.parse(source.projectSettings);
+      const project = JSON.parse(source.projectSettings.replace(/^\uFEFF/,''));
+      if(project) filaments=filamentNodes(project,t);
       const visit = (value, key) => {
         if (rows.length >= MAX_ROWS) return;
         if (value && typeof value === 'object' && !Array.isArray(value)) {
           for (const [name, child] of Object.entries(value)) visit(child, key ? `${key}.${name}` : name);
-        } else add('projectSettings', {kind:'project'}, key || 'value', typeof value === 'string' ? value : JSON.stringify(value));
+        } else add('projectSettings', {kind:'project'}, key || 'value', displayValue(value));
       };
       visit(project, '');
     } catch { /* A malformed optional settings file must not hide the preview. */ }
@@ -50,7 +87,7 @@ function parseParameters(source, t) {
   xml(source?.settings, 'settings');
   xml(source?.sliceInfo, 'sliceInfo');
   xml(source?.model, 'model');
-  return rows;
+  return {rows,filaments,presets:presetNodes(source?.presets,t)};
 }
 
 export { parseParameters };

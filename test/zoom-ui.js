@@ -132,6 +132,21 @@ async function main() {
     for(const id of ['fit','top','iso']) {await page.locator('#'+id).click();assert.equal(await value(),100,'view presets reset zoom to 100%');}
     await page.locator('#render-mode').selectOption('bead'); await page.locator('#color').selectOption('feature');
     await zoom.fill('125'); await zoom.press('Enter');
+    await send({type:'fileStatus',statuses:['changed']});
+    assert.match(await page.locator('#file-message').innerText(),/更新/);
+    await page.locator('#file-close').click();
+    assert.ok(await page.locator('#file-notice').isHidden());
+    await send({type:'fileStatus',statuses:['deleted']});
+    assert.ok(await page.locator('#file-reload').isHidden());
+    assert.equal(await page.evaluate(()=>window.sent.filter(m=>m.type==='reload').length),0);
+    await send({type:'fileStatus',statuses:['changed']});
+    await page.locator('#file-reload').click();
+    assert.equal(await page.evaluate(()=>window.sent.filter(m=>m.type==='reload').length),1);
+    await send({type:'loading'});
+    await load();
+    assert.equal(await value(),125);
+    await send({type:'fileStatus',statuses:[null]});
+    assert.ok(await page.locator('#file-notice').isHidden());
     await page.screenshot({path:'test-results/zoom/zoom-ja.png'});
     await page.setViewportSize({width:500,height:650});
     assert.equal(await value(),125);

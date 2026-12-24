@@ -7,6 +7,7 @@ const { getCompareHtml } = require('./compare-html');
 const {comparisonTranslator}=require('./compare-i18n');
 const {localeFor,translator,localizeDiagnostic}=require('./i18n');
 const { normalizeDisplaySettings } = require('./display-settings');
+const { watchPreview } = require('./file-watch');
 
 function registerComparison(context) {
   const documents = new Map();
@@ -38,7 +39,7 @@ function registerComparison(context) {
       const readFiles = () => Promise.all(files.map(async file => {
         const stat = await vscode.workspace.fs.stat(file);
         checkInputSize(stat.size, file.path);
-        return { name: path.basename(file.path), bytes: await vscode.workspace.fs.readFile(file) };
+        return { name: path.basename(file.path), stat, bytes: await vscode.workspace.fs.readFile(file) };
       }));
       let contents = await readFiles();
       const panel = vscode.window.createWebviewPanel('3mfGcodePreview.compare',
@@ -52,21 +53,28 @@ function registerComparison(context) {
       sources.forEach(source => activeDocuments.add(source.toString()));
       let disposed = false, request = 0, textsReady = false;
       const post = value => { if (!disposed) void panel.webview.postMessage(value); };
+      const watch = watchPreview(vscode, panel, files, post);
+      let revisions = watch.snapshot();
       const receiver = panel.webview.onDidReceiveMessage(async message => {
         if (message?.type === 'ready') {
           post({type:'displaySettings',settings:normalizeDisplaySettings(context.globalState?.get('displaySettings.v1'))});
           post({ type: 'files', names: contents.map(f => f.name), uris: files.map(f => f.toString()) });
           worker.postMessage({ type: 'init', files: contents });
+        } else if (message?.type === 'displayed' && message.id === request && revisions) {
+          watch.displayed(contents.map(file => file.stat), revisions);
+          revisions = undefined;
         } else if (message?.type === 'displaySettingsChanged') {
           await context.globalState?.update('displaySettings.v1',normalizeDisplaySettings(message.settings));
         } else if (message?.type === 'reload') {
           textsReady=false;
           const current=++request;
+          const snapshot=watch.snapshot();
           post({type:'loading'});
           try {
             const fresh=await readFiles();
             if(disposed||current!==request) return;
             contents=fresh;
+            revisions=snapshot;
             worker.postMessage({type:'init',files:contents});
           } catch(error) {if(!disposed&&current===request) post({type:'error',message:error.message});}
         } else if (message?.type === 'compare') {
@@ -105,6 +113,7 @@ function registerComparison(context) {
       });
       panel.onDidDispose(() => {
         disposed = true;
+        watch.dispose();
         receiver.dispose();
         void worker.terminate();
         for (const source of sources) {

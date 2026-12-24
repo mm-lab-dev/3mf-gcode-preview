@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.3 — 2026-12-25
+
+- Browse individual filament settings and embedded presets in **Structure**. Hover over a settings heading to see its source file.
+
+## 0.7.2 — 2026-12-24
+
+- Show a dismissible notice when a preview or comparison file changes or is deleted. Reload only on request.
+- Keep the current view, zoom, plate and layer selection when reloading where possible.
+
 ## 0.7.1 — 2026-12-24
 
 - Fix preview and comparison failures caused by large, unused meshes in sliced 3MF files.

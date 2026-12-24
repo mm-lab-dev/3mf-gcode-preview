@@ -87,6 +87,11 @@ function closeDetails(restoreFocus=false) {
 }
 function closeStructure() { $('structure-popover').hidden=true; $('structure-toggle').setAttribute('aria-expanded','false'); }
 const parameterSource={projectSettings:'projectSettingsSource',settings:'settingsSource',sliceInfo:'sliceInfoSource',model:'modelSource'};
+const parameterPaths={
+  projectSettings:'Metadata/project_settings.config', settings:'Metadata/model_settings.config',
+  sliceInfo:'Metadata/slice_info.config', model:'3D/3dmodel.model'
+};
+const parameterPath=row=>parameterPaths[row.file]??row.file;
 function matchesNode(row,node) {
   const target=row.target;
   if(target.kind!==node.kind) return false;
@@ -98,14 +103,15 @@ function matchesNode(row,node) {
 }
 function updateParameters() {
   const query=$('parameters-filter').value.trim().toLocaleLowerCase();
-  const available=parameters.filter(row=>selectedNode&&matchesNode(row,selectedNode));
-  const matches=available.filter(row=>!query||[row.source,row.key,row.value].some(value=>value.toLocaleLowerCase().includes(query)));
+  const available=selectedNode?.rows?.()??parameters.filter(row=>selectedNode&&matchesNode(row,selectedNode));
+  const matches=available.filter(row=>!query||[row.source,parameterPath(row),row.key,row.value].some(value=>value.toLocaleLowerCase().includes(query)));
   const body=$('parameters-rows'), fragment=document.createDocumentFragment();
   let previousFile;
   for(const row of matches) {
     if(row.file!==previousFile) {
       const heading=document.createElement('tr'), cell=document.createElement('td');
-      heading.className='parameter-source'; cell.colSpan=2; cell.textContent=row.source; heading.append(cell); fragment.append(heading); previousFile=row.file;
+      heading.className='parameter-source'; cell.colSpan=2; cell.textContent=row.source; cell.title=parameterPath(row);
+      heading.append(cell); fragment.append(heading); previousFile=row.file;
     }
     const tr=document.createElement('tr');
     for(const value of [row.key,row.value]) {
@@ -126,14 +132,23 @@ function selectStructureNode(node,focus=false) {
 }
 function structureNode(node) {
   structureNodes.set(node.key,node);
-  const item=document.createElement('li'), row=document.createElement('div'), select=document.createElement('button');
+  const item=document.createElement('li'), row=document.createElement('div'), select=document.createElement(node.kind==='group'?'span':'button');
   row.className='structure-row'; select.className='structure-select'; select.dataset.key=node.key; select.textContent=node.name;
-  select.addEventListener('click',()=>selectStructureNode(node));
+  if(node.kind==='group') select.className='structure-group';
+  else select.addEventListener('click',()=>selectStructureNode(node));
+  if(node.kind==='filament') {
+    const swatch=document.createElement('span');
+    swatch.className='structure-swatch';
+    if(/^#[\da-f]{6}([\da-f]{2})?$/i.test(node.color)) swatch.style.backgroundColor=node.color;
+    select.title=node.name;
+    select.prepend(swatch);
+  }
   if(node.children.length) {
     const expand=document.createElement('button'), list=document.createElement('ul');
     expand.className='structure-expand'; expand.textContent='▾'; expand.setAttribute('aria-label',`${node.name}: ${t('hide')}`); expand.setAttribute('aria-expanded','true');
     for(const child of node.children) list.append(structureNode(child));
     expand.addEventListener('click',()=>{ const open=list.hidden; list.hidden=!open; expand.textContent=open?'▾':'▸'; expand.setAttribute('aria-expanded',String(open)); expand.setAttribute('aria-label',`${node.name}: ${t(open?'hide':'show')}`); });
+    if(node.kind==='group') select.addEventListener('click',()=>expand.click());
     row.append(expand,select); item.append(row,list);
   } else { const spacer=document.createElement('span'); spacer.className='structure-expand'; row.append(spacer,select); item.append(row); }
   return item;
@@ -141,7 +156,8 @@ function structureNode(node) {
 function loadStructure(source,plateNames) {
   $('parameters-filter').value='';
   structurePlates=parseStructure(source,plateNames,locale);
-  parameters=parseParameters(source,t).map(row=>({ ...row, source:t(parameterSource[row.file]) }));
+  const {rows,filaments,presets}=parseParameters(source,t);
+  parameters=rows.map(row=>({ ...row, source:t(parameterSource[row.file]) }));
   const root={key:'project',kind:'project',name:t('projectLabel'),children:structurePlates.map((plate,index)=>({
     key:`plate:${index}`,kind:'plate',plateId:plate.id,name:plate.name,children:plate.objects.map((object,objectIndex)=>({
       key:`object:${index}:${objectIndex}`,kind:'object',plateId:plate.id,objectId:object.id,name:object.name,children:object.parts.map((part,partIndex)=>({
@@ -149,7 +165,12 @@ function loadStructure(source,plateNames) {
       }))
     }))
   }))};
-  structureNodes=new Map(); const list=document.createElement('ul'); list.append(structureNode(root)); $('structure-tree').replaceChildren(list);
+  if(filaments.length) root.children.unshift({key:'filaments',kind:'group',name:t('filamentLabel'),children:filaments});
+  structureNodes=new Map();
+  const list=document.createElement('ul');
+  list.append(structureNode(root));
+  if(presets.length) list.append(structureNode({key:'presets',kind:'group',name:t('embeddedPresets'),children:presets}));
+  $('structure-tree').replaceChildren(list);
   $('structure-toggle').disabled=false; selectStructureNode(root);
 }
 function updateStructure() {
@@ -465,6 +486,17 @@ function markerLayerHeight(layer,index) {
 function lowerBound(a,value) { let lo=0,hi=a.length; while(lo<hi) { const mid=(lo+hi)>>>1; if(a[mid]<value) lo=mid+1; else hi=mid; } return lo; }
 function upperBound(a,value) { let lo=0,hi=a.length; while(lo<hi) { const mid=(lo+hi)>>>1; if(a[mid]<=value) lo=mid+1; else hi=mid; } return lo; }
 function layerForSegment(index) { let lo=0,hi=data.layers.length; while(lo<hi) { const mid=(lo+hi)>>>1; if(data.layers[mid].end<=index) lo=mid+1; else hi=mid; } return data.layers[Math.min(lo,data.layers.length-1)]; }
+let reloadView;
+function restoreView() {
+  const view=reloadView;
+  reloadView=undefined;
+  if(!view || view.isModel!==!!model) return fit();
+  camera.position.copy(view.position);
+  controls.target.copy(view.target);
+  zoomReferenceDistance=view.distance;
+  zoomReferenceFar=view.far;
+  controls.update(); syncZoom(); requestRender();
+}
 function showToolpath(message,decoded=false) {
   const comparisonColor=$('color').value;
   const saved=vscode.getState(); clear(); data=message.data; selectedPlate=message.index; $('plate').value=String(selectedPlate);
@@ -481,8 +513,9 @@ function showToolpath(message,decoded=false) {
   for(const id of ['upper','lower','upper-number','lower-number']) { $(id).max=String(data.layers.length); $(id).disabled=false; }
   $('upper').value=String(Math.min(saved?.upper??data.layers.length,data.layers.length)); $('lower').value=String(Math.min(saved?.lower??1,data.layers.length));
   $('single').checked=saved?.single??false;
-  if(message.range) {
-    const range=message.range, nearest=z=>data.layers.reduce((best,layer,i)=>Math.abs(layer.z-z)<Math.abs(data.layers[best].z-z)?i:best,0)+1;
+  const range=message.range??reloadView?.range;
+  if(range) {
+    const nearest=z=>data.layers.reduce((best,layer,i)=>Math.abs(layer.z-z)<Math.abs(data.layers[best].z-z)?i:best,0)+1;
     $('upper').value=String(range.all?data.layers.length:nearest(range.upperZ));
     $('lower').value=String(range.all?1:nearest(range.lowerZ));
     $('single').checked=range.single;
@@ -490,14 +523,14 @@ function showToolpath(message,decoded=false) {
   $('color').value=comparisonMode?comparisonColor:displaySettings.color; $('render-mode').value=displaySettings.renderMode;
   travelVisible=displaySettings.travel; eventVisible={...displaySettings.eventVisible};
   for(const mode of ['feature','speed','tool']) hiddenCategories[mode]=new Set(displaySettings.hiddenCategories[mode]);
-  ['step','play','single','color','render-mode'].forEach(id=>$(id).disabled=false); warning(data.warnings.filter(message=>!routineGcodeWarning(message))); createEventObjects(); recolor(); update('upper',true); fit();
+  ['step','play','single','color','render-mode'].forEach(id=>$(id).disabled=false); warning(data.warnings.filter(message=>!routineGcodeWarning(message))); createEventObjects(); recolor(); update('upper',true); restoreView();
   status(t('toolpathStatus',$('plate').selectedOptions[0]?.textContent??'',data.layers.length,formatNumber(data.segmentCount)));
 }
 function showModel(bytes) {
   clear(); const raw=decode(bytes); model=loadModel(raw); scene.add(model);
   fitBox=new THREE.Box3().setFromObject(model);
   if(fitBox.isEmpty()) throw new Error(t('modelEmpty'));
-  fit(); status(t('modelStatus')); warning([t('modelWarning')]);
+  restoreView(); status(t('modelStatus')); warning([t('modelWarning')]);
   $('details').textContent=t('modelDetails');
   syncDetails();
 }
@@ -506,9 +539,20 @@ window.addEventListener('message',event=>{
     const message=event.data;
     if(message.type==='displaySettings') applyDisplaySettings(message.settings);
     if(message.type==='loading') { clear(); resetStructure(); warning(); status(t('loading')); $('plate').disabled=true; }
-    if(message.type==='archive') { $('plate').replaceChildren(); message.plates.forEach((name,index)=>{ const option=document.createElement('option'); option.value=String(index); option.textContent=name; $('plate').append(option); }); $('plate').disabled=message.plates.length<2; selectedPlate=0; loadStructure(message.structure,message.plates); status(t('loadingFile',message.filename)); }
+    if(message.type==='archive') { $('plate').replaceChildren(); message.plates.forEach((name,index)=>{ const option=document.createElement('option'); option.value=String(index); option.textContent=name; $('plate').append(option); }); $('plate').disabled=message.plates.length<2; selectedPlate=message.index??0; $('plate').value=String(selectedPlate); loadStructure(message.structure,message.plates); status(t('loadingFile',message.filename)); }
+    if(message.type==='fileStatus') {
+      const messages=message.statuses.map((state,i)=>{
+        if(!state) return '';
+        const deleted=state==='deleted';
+        return comparisonMode?t(deleted?'sideDeleted':'sideChanged',i?'B':'A'):t(deleted?'fileDeleted':'fileChanged');
+      }).filter(Boolean);
+      $('file-message').textContent=messages.join(' ');
+      $('file-notice').hidden=!messages.length;
+      $('file-reload').hidden=message.statuses.includes('deleted');
+    }
     if(message.type==='toolpath') showToolpath(message);
     if(message.type==='model') showModel(message.bytes);
+    if(message.type==='toolpath'||message.type==='model') vscode.postMessage({type:'displayed',generation:message.generation});
     if(message.type==='error') { clear(); status(t('readError')); warning([message.message]); }
   } catch(error) { clear(); status(t('displayError')); warning([error.message]); }
 });
@@ -546,7 +590,15 @@ $('zoom').addEventListener('keydown',event=>{
 });
 $('zoom-in').addEventListener('click',()=>setZoom(zoomPercent()*1.25));
 $('zoom-out').addEventListener('click',()=>setZoom(zoomPercent()/1.25));
-$('reload').addEventListener('click',()=>vscode.postMessage({type:'reload'}));
+$('file-close').addEventListener('click',()=>{ $('file-notice').hidden=true; });
+$('file-reload').addEventListener('click',()=>$('reload').click());
+$('reload').addEventListener('click',()=>{
+  if(zoomReferenceDistance) reloadView={
+    position:camera.position.clone(),target:controls.target.clone(),distance:zoomReferenceDistance,
+    far:zoomReferenceFar,isModel:!!model,range:viewer.range()
+  };
+  vscode.postMessage({type:'reload'});
+});
 $('details-toggle').addEventListener('click',()=>{
   const opening=$('details-popover').hidden;
   if(opening) syncDetails();
