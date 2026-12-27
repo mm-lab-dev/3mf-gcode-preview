@@ -59,7 +59,7 @@ function registerComparison(context) {
         if (message?.type === 'ready') {
           post({type:'displaySettings',settings:normalizeDisplaySettings(context.globalState?.get('displaySettings.v1'))});
           post({ type: 'files', names: contents.map(f => f.name), uris: files.map(f => f.toString()) });
-          worker.postMessage({ type: 'init', files: contents });
+          worker.postMessage({ type: 'init', files: contents, id: request });
         } else if (message?.type === 'displayed' && message.id === request && revisions) {
           watch.displayed(contents.map(file => file.stat), revisions);
           revisions = undefined;
@@ -75,7 +75,7 @@ function registerComparison(context) {
             if(disposed||current!==request) return;
             contents=fresh;
             revisions=snapshot;
-            worker.postMessage({type:'init',files:contents});
+            worker.postMessage({type:'init',files:contents,id:current});
           } catch(error) {if(!disposed&&current===request) post({type:'error',message:error.message});}
         } else if (message?.type === 'compare') {
           textsReady = false;
@@ -105,7 +105,13 @@ function registerComparison(context) {
           textsReady = true;
           const { texts, ...result } = message;
           post(result);
-        } else post(message);
+        } else {
+          if (message.type === 'structureResult') {
+            textsReady = false;
+            for (const source of sources) if (documents.delete(source.toString())) changes.fire(source);
+          }
+          post(message);
+        }
       });
       worker.on('error', error => post({ type: 'error', message: error.message }));
       worker.on('exit', code => {

@@ -1,5 +1,12 @@
 # Verification record
 
+## 0.7.4 — 2026-12-27
+
+- All 88 Node.js tests passed. The comparison UI suite passed in Japanese and English. It covered 3MF projects without sliced G-code, plate selection, inherited values, matching after edits and removal, part type changes and partial comparisons when the settings limit is exceeded.
+- The full preview UI suite passed with 15 local samples. It also covered marker occlusion, dimensions, bead joins, zoom, surface panning and playback details.
+- The VS Code 1.140.0 extension host suite passed for previews, comparison, tab retention and local file watching. The reviewed VSIX installed in an isolated VS Code profile and reported `mm-lab.3mf-gcode-preview@0.7.4`. Remote-SSH verification is pending.
+- Verified 26 entries and 3,728,861 bytes in `test-results/3mf-gcode-preview-0.7.4.vsix`. The package checker confirmed version consistency, build assets, translations, changelog and file exclusions. The report is `test-results/0.7.4-package-check.json` and the test logs are under `test-results/release-0.7.4/`.
+
 ## 0.7.3 — 2026-12-25
 
 - All 88 unit tests passed, including rapid saves, hidden tabs, changes during reload, watcher disposal and embedded preset extraction.

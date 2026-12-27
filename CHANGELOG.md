@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.4 — 2026-12-27
+
+- Compare saved settings side by side from **Structure → Parameter differences**, including 3MF projects without sliced G-code.
+- Browse differences by project, plate, object, part, filament slot or embedded preset. Search by key or value and filter the table to show differences.
+- See effective settings and their sources, including values inherited by individual entries in a speed setting. Value changes and source changes have separate counts.
+- Compare part types and keep matching objects paired through renames, layout changes and the removal of other objects. The table flags settings it cannot fully compare.
+
 ## 0.7.3 — 2026-12-25
 
 - Browse individual filament settings and embedded presets in **Structure**. Hover over a settings heading to see its source file.

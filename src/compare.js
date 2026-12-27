@@ -13,9 +13,8 @@ function settings(text) {
   return values;
 }
 
-function summarize(a, b) {
+function summarize(a, b, [configA, configB] = [settings(a), settings(b)]) {
   const commandsA = executionLines(a), commandsB = executionLines(b);
-  const configA = settings(a), configB = settings(b);
   const keys = [...new Set([...configA.keys(), ...configB.keys()])].sort();
   let firstCommand = -1;
   for (let i = 0; i < Math.max(commandsA.length, commandsB.length); i++) {
@@ -98,7 +97,8 @@ function parseComparison(a, b, precision) {
   const comparison = a === b
     ? { classes: paths.map(p => new Uint8Array(p.types.length)), counts: [paths[0].types.length, 0, 0, 0] }
     : comparePaths(...paths, precision);
-  return { paths, summary: summarize(a, b), comparison };
+  const configs = [settings(a), settings(b)];
+  return { paths, summary: summarize(a, b, configs), comparison, gcodeSettings: configs.map(config => [...config]) };
 }
 
 module.exports = { comparePaths, summarize, parseComparison };

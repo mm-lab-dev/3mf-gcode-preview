@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { loadModel } from './model';
 import { parseStructure } from './structure';
-import { parseParameters } from './parameters';
+import { matchesNode, parameterPath, parameterSource, parseParameters } from './parameters';
 import { createBeadMesh, createBeadCaps, beadNeighbor, connected, writeBead, writeBeadCap, uploadBeads } from './bead';
 import { translator, localizeDiagnostic } from './i18n';
 import { normalizeDisplaySettings } from './display-settings';
@@ -86,21 +86,6 @@ function closeDetails(restoreFocus=false) {
   if(restoreFocus) $('details-toggle').focus();
 }
 function closeStructure() { $('structure-popover').hidden=true; $('structure-toggle').setAttribute('aria-expanded','false'); }
-const parameterSource={projectSettings:'projectSettingsSource',settings:'settingsSource',sliceInfo:'sliceInfoSource',model:'modelSource'};
-const parameterPaths={
-  projectSettings:'Metadata/project_settings.config', settings:'Metadata/model_settings.config',
-  sliceInfo:'Metadata/slice_info.config', model:'3D/3dmodel.model'
-};
-const parameterPath=row=>parameterPaths[row.file]??row.file;
-function matchesNode(row,node) {
-  const target=row.target;
-  if(target.kind!==node.kind) return false;
-  if(node.kind==='project') return true;
-  if(node.kind==='plate') return String(target.plateId)===String(node.plateId);
-  if(String(target.objectId)!==String(node.objectId)) return false;
-  if(node.kind==='part') return String(target.partId)===String(node.partId);
-  return !target.plateId||String(target.plateId)===String(node.plateId);
-}
 function updateParameters() {
   const query=$('parameters-filter').value.trim().toLocaleLowerCase();
   const available=selectedNode?.rows?.()??parameters.filter(row=>selectedNode&&matchesNode(row,selectedNode));
@@ -126,9 +111,10 @@ function updateParameters() {
 }
 function selectStructureNode(node,focus=false) {
   selectedNode=node; $('selected-structure').textContent=node.name;
-  for(const button of document.querySelectorAll('.structure-select')) button.setAttribute('aria-current',String(button.dataset.key===node.key));
+  const tree=$('structure-tree');
+  for(const button of tree.querySelectorAll('.structure-select')) button.setAttribute('aria-current',String(button.dataset.key===node.key));
   updateParameters();
-  if(focus) document.querySelector(`.structure-select[data-key="${node.key}"]`)?.focus();
+  if(focus) tree.querySelector(`.structure-select[data-key="${node.key}"]`)?.focus();
 }
 function structureNode(node) {
   structureNodes.set(node.key,node);
@@ -612,7 +598,7 @@ document.addEventListener('pointerdown',event=>{
 document.addEventListener('keydown',event=>{
   if(event.key==='Escape'&&!$('details-popover').hidden) { event.preventDefault(); closeDetails(true); }
 });
-$('structure-toggle').addEventListener('click',()=>{ const opening=$('structure-popover').hidden; $('structure-popover').hidden=!opening; $('structure-toggle').setAttribute('aria-expanded',String(opening)); if(opening) document.querySelector('.structure-select[aria-current=true]')?.focus(); });
+$('structure-toggle').addEventListener('click',()=>{ const opening=$('structure-popover').hidden; $('structure-popover').hidden=!opening; $('structure-toggle').setAttribute('aria-expanded',String(opening)); if(opening) $('structure-tree').querySelector('.structure-select[aria-current=true]')?.focus(); });
 $('structure-close').addEventListener('click',()=>{ closeStructure(); $('structure-toggle').focus(); });
 $('parameters-filter').addEventListener('input',updateParameters);
 document.addEventListener('pointerdown',event=>{

@@ -2,14 +2,21 @@ import {viewer} from './webview';
 import {comparisonTranslator} from './compare-i18n';
 import {translator,localizeDiagnostic} from './i18n';
 import {decodePath,comparisonPath} from './compare-view-data';
+import {parameterDiffView} from './compare-parameters-view';
+import {parseStructure} from './structure';
 const {vscode}=viewer;
 const $=id=>document.getElementById(id);
 const locale=document.documentElement.lang, t=comparisonTranslator(locale), diagnostic=translator(locale);
 const formatNumber=value=>value.toLocaleString(locale==='ja'?'ja-JP':'en-US');
-let paths=[],result,busy=true,previousRange;
+const parameterDiff=parameterDiffView(locale,t,diagnostic,formatNumber);
+const structurePlateSelects=[$('structure-plate-a'),$('structure-plate-b')];
+let paths=[],result,busy=true,previousRange,structureOnly=false;
 function setBusy(value) {
   busy=value;
-  for(const id of ['plate-a','plate-b','precision','comparison-view','structure-side','reload','text-diff']) $(id).disabled=value;
+  parameterDiff.setBusy(value);
+  for(const id of ['plate-a','plate-b','precision','comparison-view','text-diff']) $(id).disabled=value||structureOnly;
+  for(const id of ['structure-side','reload']) $(id).disabled=value;
+  for(const select of structurePlateSelects) select.disabled=value||select.options.length<2;
   if(value) {viewer.clear();$('status').textContent=t('loading');}
 }
 function selectedClasses() {return new Set([...document.querySelectorAll('[data-class]')].filter(input=>input.checked).map(input=>Number(input.dataset.class)));}
@@ -20,7 +27,7 @@ function structure() {
   viewer.structure(result.structures?.[side],result.plateNames[side]);
 }
 function draw() {
-  if(!result) return;
+  if(!result||structureOnly) return;
   const view=$('comparison-view').value;
   const range=viewer.range()??previousRange;
   filter(false);
@@ -30,7 +37,7 @@ function draw() {
   $('comparison-order').textContent=view==='overlay'?t('overlayOrder'):t('originalOrder',view.toUpperCase());
 }
 function updateMissing() {
-  if(!result) return;
+  if(!result||structureOnly) return;
   const view=$('comparison-view').value, data=comparisonPathLayers();
   const upper=Number($('upper').value)-1,lower=$('single').checked?upper:Number($('lower').value)-1;
   const selected=data.slice(lower,upper+1);
@@ -82,31 +89,79 @@ function showResult(message) {
   setBusy(false);draw();
 }
 function compare() {
-  if(busy) return;
+  if(busy||structureOnly) return;
   previousRange=viewer.range()??previousRange;
   setBusy(true);
   vscode.postMessage({type:'compare',plates:[Number($('plate-a').value),Number($('plate-b').value)],precision:Number($('precision').value)});
 }
+function updateStructureDiff() {
+  if (!result || busy || !structureOnly) return;
+  const selectedPlates=structurePlateSelects.map(select=>select.selectedIndex);
+  parameterDiff.setResult({...result,selectedPlates});
+}
+function showStructureResult(message) {
+  structureOnly=true;
+  document.body.setAttribute('data-structure-only','');
+  paths=[];
+  const structurePlates=message.structures.map(source=>parseStructure(source,[],locale,true));
+  structurePlates.forEach((plates,side)=>{
+    const select=structurePlateSelects[side];
+    const previous=select.selectedOptions[0]?.value;
+    const options=plates.map(plate=>new Option(plate.name,plate.fileNumber??plate.id));
+    select.replaceChildren(...options);
+    if (options.filter(option=>option.value===previous).length===1) select.value=previous;
+    select.parentElement.hidden=!options.length;
+  });
+  $('structure-plate-controls').hidden=structurePlates.every(plates=>!plates.length);
+  result={...message,structurePlates,plateNames:[[],[]]};
+  setBusy(false);
+  structure();
+  updateStructureDiff();
+  $('warning').hidden=true;
+  $('status').textContent=t('structureOnly')+' '+t('openStructureComparison');
+}
+function comparisonFailed(error) {
+  setBusy(false);
+  result=undefined;
+  parameterDiff.setResult(undefined);
+  $('text-diff').disabled=true;
+  if (error) {
+    viewer.clear();
+    $('status').textContent=localizeDiagnostic(error.message,diagnostic,locale);
+    console.error(error);
+  }
+}
 window.addEventListener('message',event=>{
   const message=event.data;
-  if(message.type==='files') message.names.forEach((name,i)=>{const node=$(i?'file-b':'file-a');node.textContent=name;node.title=message.uris[i];});
+  if(message.type==='files') {
+    message.names.forEach((name,i)=>{const node=$(i?'file-b':'file-a');node.textContent=name;node.title=message.uris[i];});
+    parameterDiff.setFiles(message.names,message.uris);
+  }
   else if(message.type==='loading') setBusy(true);
   else if(message.type==='plates') {
+    if (structureOnly) parameterDiff.setOpen(false);
+    structureOnly=false;
+    document.body.removeAttribute('data-structure-only');
     message.plates.forEach((names,i)=>{
       const select=$(i?'plate-b':'plate-a'),previous=select.selectedOptions[0]?.textContent;
       select.replaceChildren(...names.map((name,j)=>{const option=document.createElement('option');option.value=j;option.textContent=name;return option;}));
       select.value=String(Math.max(0,names.indexOf(previous)));
     });
     setBusy(false);compare();
-  } else if(message.type==='result') {
+  } else if(message.type==='result'||message.type==='structureResult') {
     try {
-      showResult(message);
+      if (message.type==='structureResult') showStructureResult(message);
+      else {
+        showResult(message);
+        parameterDiff.setResult(message);
+      }
       vscode.postMessage({type:'displayed',id:message.id});
-    }catch(error) {setBusy(false);viewer.clear();$('text-diff').disabled=true;$('status').textContent=localizeDiagnostic(error.message,diagnostic,locale);console.error(error);}
-  } else if(message.type==='error') {setBusy(false);$('text-diff').disabled=true;result=undefined;}
+    }catch(error) {comparisonFailed(error);}
+  } else if(message.type==='error') comparisonFailed();
 });
 $('reload').addEventListener('click',()=>{previousRange=viewer.range()??previousRange;},{capture:true});
 for(const id of ['plate-a','plate-b','precision']) $(id).addEventListener('change',compare);
+for(const select of structurePlateSelects) select.addEventListener('change',updateStructureDiff);
 $('comparison-view').addEventListener('change',draw);
 $('structure-side').addEventListener('change',structure);
 for(const input of document.querySelectorAll('[data-class]')) input.addEventListener('change',()=>filter());

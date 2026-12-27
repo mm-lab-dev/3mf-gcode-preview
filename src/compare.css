@@ -1,5 +1,44 @@
 /* Comparison additions; base controls and rendering use webview.css. */
-#structure-source{margin-bottom:10px;flex:none}#structure-source select{width:70px}
+#structure-modes{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;flex:none}
+#structure-source select{width:70px}
+#parameter-diff-toggle[aria-pressed=true]{background:var(--vscode-list-activeSelectionBackground,#255e50);color:var(--vscode-list-activeSelectionForeground,var(--fg))}
+#parameter-diff{--parameter-value-color:#216550;--parameter-source-color:#2b7d9b;min-height:0;flex:1;display:flex;flex-direction:column;border-top:1px solid var(--border);padding-top:10px}
+#parameter-diff-content{display:grid;grid-template-columns:minmax(160px,28%) minmax(0,1fr);min-height:0;flex:1}
+#parameter-diff-content:has(>nav[hidden]){grid-template-columns:minmax(0,1fr)}
+#parameter-diff-tree{min-width:0;overflow:auto;border-right:1px solid var(--border);padding:3px 7px 3px 0}
+#parameter-diff-tree ul{list-style:none;margin:0;padding-left:13px}
+#parameter-diff-tree>ul{padding-left:0}
+#parameter-diff-tree .structure-select{display:flex;align-items:center;justify-content:space-between;gap:5px}
+#parameter-diff-tree .parameter-scope-name{min-width:0}
+.parameter-counts,.parameter-count-legend{display:flex;gap:4px}
+.parameter-counts{flex:none}
+.parameter-count-legend{flex-wrap:wrap;padding:2px 4px 6px}
+.parameter-count-badge{padding:1px 6px;border-radius:10px;font-variant-numeric:tabular-nums;white-space:nowrap}
+[data-count-kind="value"]{--parameter-change-color:var(--parameter-value-color);--parameter-change-foreground:#fff}
+[data-count-kind="source"]{--parameter-change-color:var(--parameter-source-color);--parameter-change-foreground:#fff}
+.parameter-count-badge{background:var(--parameter-change-color,transparent);color:var(--parameter-change-foreground,inherit)}
+#parameter-diff-detail{padding-top:3px}
+#parameter-diff-table{flex:1}
+#parameter-diff-controls{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;margin-bottom:10px}
+#parameter-diff-controls .parameters-search{flex:1 1 180px;margin:0}
+@media(max-width:600px){
+  #parameter-diff-content{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(65px,30%) minmax(0,1fr);gap:7px}
+  #parameter-diff-content:has(>nav[hidden]){grid-template-rows:minmax(0,1fr)}
+  #parameter-diff-tree{border-right:0;border-bottom:1px solid var(--border)}
+}
+#parameter-diff-table th:first-child{width:38%;z-index:1}
+#parameter-diff-rows small:not(.parameter-count-badge){display:block;color:var(--vscode-descriptionForeground,#abb6c3);margin-top:3px}
+#parameter-diff-rows .parameter-row-status.parameter-count-badge{display:table;margin-top:3px;white-space:normal}
+#parameter-diff-rows tr[data-status]:not([data-status=""]) td:first-child{border-left:3px solid var(--parameter-change-color,var(--vscode-editorWarning-foreground,#e4b55c))}
+#parameter-diff-rows .parameter-source td{border-left:0}
+#parameter-diff-status,.parameter-placeholder{color:var(--vscode-descriptionForeground,#abb6c3)}
+#parameter-diff-status{margin:10px 4px}
+#parameter-diff-unreadable{flex:none;max-height:20%;overflow:auto;overflow-wrap:anywhere;margin:8px 0 0;padding-left:22px;color:var(--vscode-editorWarning-foreground,#e4b55c)}
+#structure-only-note,#structure-plate-controls{display:none}
+[data-structure-only] :is(main,footer,#fit,#top,#iso,.zoom-control,#comparison-info,.toolpath-comparison-control,#plate-a,#plate-b){display:none}
+[data-structure-only] #structure-only-note{display:block;margin:0 0 10px}
+[data-structure-only] #structure-plate-controls{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;margin-bottom:10px}
+#structure-plate-controls select{min-width:0;max-width:min(260px,60vw)}
 #comparison-bar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:8px 14px;border-bottom:1px solid var(--border);position:relative}
 .comparison-files{display:flex;gap:14px;flex-basis:100%;min-width:0}.comparison-files label{min-width:0;flex:1}.comparison-files span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.comparison-files select{max-width:45%}
 #comparison-info{margin-left:auto}#comparison-info>summary{cursor:pointer}.comparison-content{position:absolute;z-index:30;top:100%;right:14px;width:min(650px,calc(100vw - 28px));max-height:65vh;overflow:auto;padding:14px;background:var(--vscode-editorWidget-background,#252d38);border:1px solid var(--border);border-radius:10px;box-shadow:0 8px 28px #0005;overflow-wrap:anywhere}

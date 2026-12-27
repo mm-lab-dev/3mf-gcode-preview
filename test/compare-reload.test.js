@@ -3,9 +3,9 @@ const assert=require('node:assert/strict');
 const Module=require('node:module');
 const {EventEmitter}=require('node:events');
 
-test('manual comparison reload rereads both current files and reports read errors',async()=>{
-  const handlers=new Map(),posts=[],workers=[];
-  let receive,disposePanel,reads=0,failRead=false,contents=new Uint8Array([1]);
+test('comparison reload rereads both files and disables stale text diffs on a structure result',async()=>{
+  const handlers=new Map(),posts=[],workers=[],diffs=[];
+  let receive,disposePanel,textProvider,reads=0,failRead=false,contents=new Uint8Array([1]);
   const uri=value=>({path:value,toString:()=>value});
   const vscode={
     RelativePattern:class {},
@@ -16,9 +16,11 @@ test('manual comparison reload rereads both current files and reports read error
       webview:{cspSource:"'self'",asWebviewUri:value=>value.toString(),postMessage:message=>posts.push(message),onDidReceiveMessage:listener=>{receive=listener;return {dispose(){}};}},
       onDidDispose:listener=>{disposePanel=listener;}
     })},
-    commands:{registerCommand:(name,handler)=>{handlers.set(name,handler);return {dispose(){}};}},
+    commands:{registerCommand:(name,handler)=>{handlers.set(name,handler);return {dispose(){}};},
+      executeCommand:(...args)=>{diffs.push(args);}},
     workspace:{createFileSystemWatcher:()=>({onDidChange(){},onDidDelete(){},onDidCreate(){},dispose(){}}),
-      textDocuments:[],registerTextDocumentContentProvider:()=>({dispose(){}}),onDidCloseTextDocument:()=>({dispose(){}}),fs:{
+      textDocuments:[],registerTextDocumentContentProvider:(_scheme,provider)=>{textProvider=provider;return {dispose(){}};},
+      onDidCloseTextDocument:()=>({dispose(){}}),fs:{
       stat:async()=>{if(failRead)throw Error('File unavailable');return {size:contents.length};},
       readFile:async()=>{reads++;return contents;}
     }}
@@ -38,17 +40,35 @@ test('manual comparison reload rereads both current files and reports read error
   assert.equal(reads,2);
   await receive({type:'ready'});
   assert.deepEqual([...workers[0].messages[0].files[0].bytes],[1]);
+  await receive({type:'compare',plates:[0,0],precision:0});
+  const comparisonId=workers[0].messages.at(-1).id;
+  workers[0].emit('message',{type:'result',id:comparisonId,texts:['G90','G91']});
+  await receive({type:'textDiff'});
+  assert.equal(diffs.length,1);
+  const [,leftSource,rightSource]=diffs[0];
+  assert.equal(textProvider.provideTextDocumentContent(leftSource),'G90');
+  assert.equal(textProvider.provideTextDocumentContent(rightSource),'G91');
   contents=new Uint8Array([2,3]);
   await receive({type:'reload'});
   assert.equal(reads,4);
-  assert.equal(workers[0].messages[1].type,'init');
-  assert.deepEqual([...workers[0].messages[1].files[0].bytes],[2,3]);
-  assert.deepEqual([...workers[0].messages[1].files[1].bytes],[2,3]);
+  const init=workers[0].messages.at(-1);
+  assert.equal(init.type,'init');
+  assert.deepEqual([...init.files[0].bytes],[2,3]);
+  assert.deepEqual([...init.files[1].bytes],[2,3]);
   assert.ok(posts.some(message=>message.type==='loading'));
+  const structure={type:'structureResult',id:init.id,structures:[{settings:'<config/>'},undefined]};
+  workers[0].emit('message',structure);
+  assert.deepEqual(posts.at(-1),structure);
+  workers[0].emit('message',{type:'result',id:comparisonId,texts:['stale','stale']});
+  await receive({type:'displayed',id:init.id});
+  await receive({type:'textDiff'});
+  assert.equal(diffs.length,1);
+  assert.equal(textProvider.provideTextDocumentContent(leftSource),'');
+  assert.equal(textProvider.provideTextDocumentContent(rightSource),'');
   failRead=true;
   await receive({type:'reload'});
   assert.equal(posts.at(-1).type,'error');
   assert.equal(posts.at(-1).message,'File unavailable');
-  assert.equal(workers[0].messages.length,2,'a failed read does not reinitialize with stale bytes');
+  assert.equal(workers[0].messages.length,3,'a failed read does not reinitialize with stale bytes');
   disposePanel();
 });

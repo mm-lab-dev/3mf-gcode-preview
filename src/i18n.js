@@ -50,8 +50,6 @@ function localizeDiagnostic(message,t,locale='ja') {
   if(unsupported) return `${unsupported[1]}: 未対応のG命令を省略しました。`;
   const firmware=message.match(/^([GM]\d+(?:\.\d+)?): firmware behavior is not simulated; preview may differ from printer execution\.$/);
   if(firmware) return `${firmware[1]}: ファームウェア固有の動作は再現していないため、プレビューが実際の動作と異なる場合があります。`;
-  const modelOnly=message.match(/^(.+): No sliced G-code\. Model-only 3MF cannot be compared\.$/);
-  if(modelOnly) return `${modelOnly[1]}: スライス済みG-codeがありません。モデルのみの3MFは比較できません。`;
   const workerExit=message.match(/^Comparison worker exited: (.+)$/);
   if(workerExit) return `比較処理が終了しました（終了コード: ${workerExit[1]}）。`;
   const fixed={

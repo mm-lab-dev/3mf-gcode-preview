@@ -66,7 +66,11 @@ The interface follows the VS Code display language: Japanese for Japanese locale
 
 ## Compare two files
 
-Select two `.gcode` or sliced `.3mf` files in Explorer, right-click and choose **3MF G-code Preview: Compare selected files**. Select a plate for each file when needed. The Command Palette command also accepts two files through a file picker.
+Select two `.gcode` or `.3mf` files in Explorer, right-click and choose **3MF G-code Preview: Compare selected files**. Select a plate for each file when needed. The Command Palette command also accepts two files through a file picker.
+
+Open **Structure → Parameter differences** to compare saved settings values side by side, including when either file lacks G-code. Select a scope in the tree to filter the table. The tree shows difference counts and expands to show objects and parts. For projects with multiple plates, select the structure plate to compare. Toolpath, G-code comment, and text comparisons require G-code in both files.
+
+For inheritable object and part settings, the comparison shows effective values from the project and their sources. Value differences, including entries present on one side, are counted in green. Source-only differences are counted in blue. The table uses the same colors. Settings whose values cannot be resolved within the file are marked **Cannot compare**.
 
 Comparison runs automatically when the files load or you change a plate or coordinate rounding. **Reload** rereads both original files and updates the comparison while retaining available plate selections and rounding. Inside **Structure**, **Structure / settings source** switches the metadata shown between A and B; it does not change the compared paths.
 
@@ -76,7 +80,7 @@ Comparison uses the normal preview's toolbar, vertical layer-range controls, sin
 
 **Conditions / direction** identifies matched endpoints with different speed, tool, width, height, feature, source-command E or direction. Turn it off to focus on path positions, or on to inspect printing conditions. Width and height differences can change bead geometry; small numerical differences are included. The category does not judge print quality. The comparison sidebar includes this explanation under **How to read differences**.
 
-Coordinate rounding affects only the overlay, never the strict equality results. Paths are matched by segment endpoints; partial overlaps and differently split paths are not merged. Attribute matching includes speed, tool, width, height, type, direction and source-command E value; it does not simulate firmware or establish semantic equivalence of modal commands. Inputs remain unchanged, and model-only 3MF files cannot be compared.
+Coordinate rounding affects only the overlay, never the strict equality results. Paths are matched by segment endpoints; partial overlaps and differently split paths are not merged. Attribute matching includes speed, tool, width, height, type, direction and source-command E value; it does not simulate firmware or establish semantic equivalence of modal commands. Inputs remain unchanged.
 
 ## What to expect
 

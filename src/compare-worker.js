@@ -9,6 +9,7 @@ parentPort.on('message', message => {
   try {
     if (message.type === 'init') {
       archives = undefined;
+      if (!Array.isArray(message.files) || message.files.length !== 2) throw Error('Invalid comparison.');
       archives = message.files.map(file => {
         const bytes = file.bytes instanceof Uint8Array ? file.bytes : new Uint8Array(file.bytes);
         checkInputSize(bytes.length, file.name);
@@ -16,10 +17,13 @@ parentPort.on('message', message => {
           ? { plates: [{ name: file.name, gcode: new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes) }] }
           : inspectArchive(bytes);
         if (archive.plates.some(p => p.gcode.includes('\0'))) throw Error('Binary G-code is not supported.');
-        if (!archive.plates.length) throw Error(file.name + ': No sliced G-code. Model-only 3MF cannot be compared.');
         return { ...archive, hash: digest(bytes) };
       });
-      parentPort.postMessage({ type: 'plates', plates: archives.map(a => a.plates.map(p => p.name)) });
+      if (archives.every(archive => archive.plates.length)) {
+        parentPort.postMessage({ type: 'plates', id: message.id, plates: archives.map(a => a.plates.map(p => p.name)) });
+      } else {
+        parentPort.postMessage({ type: 'structureResult', id: message.id, structures: archives.map(a => a.structure) });
+      }
     } else if (message.type === 'compare') {
       if (!archives || !Array.isArray(message.plates) || message.plates.length !== 2) throw Error('Invalid comparison.');
       const texts = archives.map((a, i) => {
@@ -27,7 +31,7 @@ parentPort.on('message', message => {
         if (!Number.isInteger(index) || !a.plates[index]) throw Error('Unknown plate.');
         return a.plates[index].gcode;
       });
-      const { paths, summary, comparison } = parseComparison(...texts, message.precision);
+      const { paths, summary, comparison, gcodeSettings } = parseComparison(...texts, message.precision);
       // Only render buffers cross into the webview; raw text stays in the extension host.
       const packed = paths.map((p, side) => ({
         ...p, eValues: undefined,
@@ -37,7 +41,7 @@ parentPort.on('message', message => {
         classes: Buffer.from(comparison.classes[side]).toString('base64')
       }));
       parentPort.postMessage({
-        type: 'result', id: message.id, paths: packed, texts, summary,
+        type: 'result', id: message.id, paths: packed, texts, summary, gcodeSettings, selectedPlates: message.plates,
         structures: archives.map(a=>a.structure), plateNames: archives.map(a=>a.plates.map(p=>p.name)),
         counts: comparison.counts, precision: message.precision,
         fileHashes: archives.map(a => a.hash),
